@@ -20,4 +20,5 @@ test('rechaza tarifas ambiguas o inválidas', () => {
   const destination = { country: 'ES', postalCode: '28001' };
   assert.equal(calculateShipping(destination, [rates[0], { ...rates[0], zone: 'Solapada' }]), null);
   assert.equal(calculateShipping(destination, [{ ...rates[0], priceCents: -1 }]), null);
+  assert.equal(calculateShipping(destination, [{ ...rates[0], postalPrefixes: ['  '] }]), null);
 });

@@ -68,6 +68,7 @@ export function Header() {
         <Wordmark />
       </Link>
       <div className="header-actions">
+        <Link href="/cuenta">Cuenta</Link>
         <Link className="header-contact" href="/contacto">
           Hablemos
         </Link>

@@ -9,7 +9,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="admin-wrap" data-ui>
       <div className="admin-bar">
-        <Link href="/admin">{store.name} / Inventario</Link>
+        <div><Link href="/admin">{store.name} / Inventario</Link>{' · '}<Link href="/admin/envios">Envíos</Link></div>
         <div>
           <span>{admin.email}</span>
           <form action={logout}>

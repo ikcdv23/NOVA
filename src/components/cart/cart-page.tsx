@@ -6,6 +6,7 @@ import { useCart } from '@/modules/cart/provider';
 import { prepareWhatsApp } from '@/modules/cart/actions/cart-actions';
 import { money } from '@/config/store';
 import type { Product } from '@/modules/catalog/types';
+import { ShippingPreview } from './shipping-preview';
 export function CartPage({ products }: { products: Product[] }) {
   const { items, ready, update, remove } = useCart();
   const [error, setError] = useState(''),
@@ -90,6 +91,7 @@ export function CartPage({ products }: { products: Product[] }) {
           <strong>{money(total)}</strong>
         </div>
         <p>Revisaremos contigo la disponibilidad y los detalles de entrega.</p>
+        <ShippingPreview />
         <button className="button full" disabled={pending} onClick={request}>
           {pending ? 'Comprobando…' : 'Solicitar por WhatsApp'} <span>↗</span>
         </button>
