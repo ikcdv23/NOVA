@@ -23,10 +23,9 @@ export async function uploadPhoto(
                 'Elige una imagen JPG, PNG o WebP de hasta 5 MB.',
                 'Prenda no encontrada.',
                 'Cada prenda admite hasta 5 fotos.',
-                'Configura el almacenamiento S3.',
               ].includes(error.message)
             ? error.message
-            : 'No se ha podido subir la imagen. Comprueba el archivo y la conexión con S3.',
+            : 'No se ha podido subir la imagen. Comprueba el archivo y la conexión con la base de datos.',
     };
   }
   revalidatePath('/', 'layout');
@@ -56,13 +55,4 @@ export async function changePhoto(
         ? 'Imagen principal actualizada.'
         : 'Imagen borrada. Si era la última, la prenda se ha ocultado.',
   };
-}
-export async function runCleanup(): Promise<ActionState> {
-  await requireAdmin();
-  try {
-    const count = await service.runCleanup();
-    return { success: `Se han retirado ${count} archivos pendientes del bucket.` };
-  } catch {
-    return { error: 'La limpieza sigue pendiente. Comprueba las credenciales S3 y reintenta.' };
-  }
 }

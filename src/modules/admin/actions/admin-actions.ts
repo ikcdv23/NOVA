@@ -63,11 +63,6 @@ export async function saveProduct(
       };
     if (error instanceof PhotoUploadError)
       return { error: 'Revisa las fotografías.', fieldErrors: { photos: [error.message] } };
-    if (error instanceof Error && error.message === 'Configura el almacenamiento S3.')
-      return {
-        error: 'No se han podido guardar las fotografías.',
-        fieldErrors: { photos: ['El almacenamiento de imágenes no está configurado.'] },
-      };
     if (error instanceof Error && error.message === 'SLUG')
       return {
         error: 'La dirección web ya pertenece a otra prenda.',

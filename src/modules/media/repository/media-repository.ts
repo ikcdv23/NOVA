@@ -22,16 +22,11 @@ export async function listImages(tx: Transaction, productId: string) {
 
 export async function deleteImage(
   tx: Transaction,
-  image: { id: string; object_key: string | null },
+  imageId: string,
   productId: string,
   last: boolean,
 ) {
-  if (image.object_key)
-    await tx.mediaCleanup.createMany({
-      data: [{ objectKey: image.object_key }],
-      skipDuplicates: true,
-    });
-  await tx.image.deleteMany({ where: { id: image.id } });
+  await tx.image.deleteMany({ where: { id: imageId } });
   if (last) await tx.product.updateMany({ where: { id: productId }, data: { published: false } });
 }
 
@@ -55,25 +50,6 @@ export async function findImage(id: string) {
     published: image.product.published,
     blob: image.blob,
   };
-}
-
-export async function pendingCleanup() {
-  // La consulta conserva la comprobación de que ninguna imagen usa la clave.
-  return prisma.$queryRaw<
-    { object_key: string }[]
-  >`SELECT q.object_key FROM media_cleanup q WHERE q.not_before <= now()
-    AND NOT EXISTS (SELECT 1 FROM images i WHERE i.object_key = q.object_key) ORDER BY q.created_at LIMIT 100`;
-}
-
-export async function removeCleanup(key: string) {
-  await prisma.mediaCleanup.deleteMany({ where: { objectKey: key } });
-}
-
-export async function scheduleUploadCleanup(key: string) {
-  await prisma.mediaCleanup.createMany({
-    data: [{ objectKey: key, notBefore: new Date(Date.now() + 60 * 60 * 1000) }],
-    skipDuplicates: true,
-  });
 }
 
 export async function addImage(

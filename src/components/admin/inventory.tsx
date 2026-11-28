@@ -6,7 +6,6 @@ import { useRouter } from 'next/navigation';
 import { money } from '@/config/store';
 import { collections, type Product } from '@/modules/catalog/types';
 import { deleteProduct, setVisibility } from '@/modules/admin/actions/admin-actions';
-import { runCleanup } from '@/modules/media/actions/media-actions';
 export function Inventory({ products }: { products: Product[] }) {
   const [query, setQuery] = useState(''),
     [filter, setFilter] = useState('all'),
@@ -135,15 +134,6 @@ export function Inventory({ products }: { products: Product[] }) {
           <Link href="/admin/prendas/nueva">Crear una prenda →</Link>
         </div>
       )}
-      <div className="admin-maintenance">
-        <p>
-          Al borrar fotos o prendas, los archivos se retiran del catálogo al instante. Completa aquí
-          su eliminación del bucket.
-        </p>
-        <button className="text-button" disabled={pending} onClick={() => run(runCleanup)}>
-          Limpiar archivos pendientes
-        </button>
-      </div>
     </>
   );
 }

@@ -2,12 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { currentAdmin } from '@/modules/auth/session';
 import { preparePhotos, storePreparedPhotos } from '../upload';
-import { cleanupMedia } from '../storage';
 import * as repository from '../repository/media-repository';
-
-export async function runCleanup() {
-  return cleanupMedia();
-}
 
 export async function uploadPhoto(productId: string, entry: FormDataEntryValue | null) {
   const photos = await preparePhotos(entry === null ? [] : [entry], 1);
@@ -35,7 +30,7 @@ export async function changePhoto(
     const image = images.find((item) => item.id === imageId);
     if (!image) throw new Error('MISSING');
     if (operation === 'delete')
-      await repository.deleteImage(db, image, productId, images.length === 1);
+      await repository.deleteImage(db, image.id, productId, images.length === 1);
     const others = images.filter((item) => item.id !== imageId);
     const ordered = operation === 'primary' ? [image, ...others] : others;
     await repository.reorderImages(

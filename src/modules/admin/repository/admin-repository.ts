@@ -68,11 +68,6 @@ export async function setVisibility(tx: Transaction, id: string, published: bool
 }
 
 export async function deleteProduct(tx: Transaction, id: string) {
-  const images = await tx.image.findMany({
-    where: { productId: id, objectKey: { not: null } },
-    select: { objectKey: true },
-  });
-  const keys = images.flatMap(({ objectKey }) => (objectKey === null ? [] : [{ objectKey }]));
-  if (keys.length) await tx.mediaCleanup.createMany({ data: keys, skipDuplicates: true });
+  // Las fotos y sus bytes caen con la prenda mediante ON DELETE CASCADE.
   await tx.product.deleteMany({ where: { id } });
 }
