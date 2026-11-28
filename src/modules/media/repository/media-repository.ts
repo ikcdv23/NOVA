@@ -43,9 +43,18 @@ export async function reorderImages(tx: Transaction, ids: string[]) {
 export async function findImage(id: string) {
   const image = await prisma.image.findUnique({
     where: { id },
-    select: { objectKey: true, product: { select: { published: true } } },
+    select: {
+      sampleUrl: true,
+      product: { select: { published: true } },
+      blob: { select: { data: true, contentType: true, checksum: true } },
+    },
   });
-  return image ? { object_key: image.objectKey, published: image.product.published } : undefined;
+  if (!image) return undefined;
+  return {
+    sampleUrl: image.sampleUrl,
+    published: image.product.published,
+    blob: image.blob,
+  };
 }
 
 export async function pendingCleanup() {
