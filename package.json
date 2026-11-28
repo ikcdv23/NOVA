@@ -27,8 +27,6 @@
     "prisma:generate": "prisma generate"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.948.0",
-    "@aws-sdk/s3-request-presigner": "^3.948.0",
     "@fontsource/dm-sans": "^5.2.8",
     "@fontsource/stix-two-text": "^5.2.8",
     "@prisma/adapter-pg": "^7.10.1",
