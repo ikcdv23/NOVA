@@ -1,14 +1,17 @@
 import 'server-only';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '@/generated/prisma-client/client';
 import sharp from 'sharp';
-import { PutObjectCommand } from '@aws-sdk/client-s3';
-import { storage } from './storage';
 import * as repository from './repository/media-repository';
 
 export class PhotoUploadError extends Error {}
 
-export type PreparedPhoto = { bytes: Buffer };
+export type PreparedPhoto = {
+  bytes: Buffer;
+  width: number;
+  height: number;
+  checksum: string;
+};
 
 export async function preparePhotos(entries: FormDataEntryValue[], limit = 5) {
   const files = entries.filter((entry): entry is File => entry instanceof File && entry.size > 0);
@@ -23,12 +26,16 @@ export async function preparePhotos(entries: FormDataEntryValue[], limit = 5) {
       const metadata = await sharp(input, { limitInputPixels: 25_000_000 }).metadata();
       if (!['jpeg', 'png', 'webp'].includes(metadata.format ?? '') || (metadata.pages ?? 1) > 1)
         throw new PhotoUploadError(`“${file.name}” no es una imagen JPG, PNG o WebP válida.`);
+      const { data, info } = await sharp(input, { limitInputPixels: 25_000_000 })
+        .rotate()
+        .resize({ width: 1600, height: 2000, fit: 'inside', withoutEnlargement: true })
+        .webp({ quality: 85 })
+        .toBuffer({ resolveWithObject: true });
       prepared.push({
-        bytes: await sharp(input, { limitInputPixels: 25_000_000 })
-          .rotate()
-          .resize({ width: 1600, height: 2000, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 85 })
-          .toBuffer(),
+        bytes: data,
+        width: info.width,
+        height: info.height,
+        checksum: createHash('sha256').update(data).digest('hex'),
       });
     } catch (error) {
       if (error instanceof PhotoUploadError) throw error;
@@ -45,22 +52,14 @@ export async function storePreparedPhotos(
   photos: PreparedPhoto[],
   startPosition: number,
 ) {
-  if (!photos.length) return;
-  const { client: s3, bucket } = storage();
   for (const [offset, photo] of photos.entries()) {
-    const id = randomUUID();
-    const key = `products/${productId}/${id}.webp`;
-    await repository.scheduleUploadCleanup(key);
-    await s3.send(
-      new PutObjectCommand({
-        Bucket: bucket,
-        Key: key,
-        Body: photo.bytes,
-        ContentType: 'image/webp',
-        CacheControl: 'private, max-age=300',
-      }),
-      { abortSignal: AbortSignal.timeout(30000) },
+    await repository.addImage(
+      client,
+      randomUUID(),
+      productId,
+      photo,
+      productName,
+      startPosition + offset,
     );
-    await repository.addImage(client, id, productId, key, productName, startPosition + offset);
   }
 }

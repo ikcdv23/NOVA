@@ -71,10 +71,25 @@ export async function addImage(
   tx: Transaction,
   id: string,
   productId: string,
-  key: string,
+  photo: { bytes: Buffer; width: number; height: number; checksum: string },
   name: string,
   position: number,
 ) {
-  await tx.image.create({ data: { id, productId, objectKey: key, alt: name, position } });
-  await tx.mediaCleanup.deleteMany({ where: { objectKey: key } });
+  await tx.image.create({
+    data: {
+      id,
+      productId,
+      alt: name,
+      position,
+      blob: {
+        create: {
+          data: new Uint8Array(photo.bytes),
+          byteSize: photo.bytes.byteLength,
+          width: photo.width,
+          height: photo.height,
+          checksum: photo.checksum,
+        },
+      },
+    },
+  });
 }
