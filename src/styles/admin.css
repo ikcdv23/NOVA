@@ -1,4 +1,16 @@
 /* Existing inventory and form presentation, isolated from the storefront. */
+.shipping-admin { max-width: 960px; margin: 36px auto; }
+.shipping-admin h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 16px 0; }
+.shipping-admin h2 { font-size: 1.4rem; margin: 36px 0 16px; }
+.shipping-admin p { margin: 12px 0; }
+.shipping-form { display: grid; gap: 12px; max-width: 680px; }
+.shipping-form p { margin: 0; }
+.shipping-form label { display: block; }
+.shipping-form input[type='checkbox'] { width: auto; min-height: auto; margin-right: 8px; }
+.shipping-form .button { justify-self: start; }
+.shipping-list { list-style: none; padding: 0; }
+.shipping-list > li { border-top: 1px solid #ccc; padding: 20px 0; }
+.shipping-list > li > form + form { margin-top: 12px; }
 .login-page {
   display: flex;
   justify-content: center;

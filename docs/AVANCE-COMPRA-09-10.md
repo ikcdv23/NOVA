@@ -1,19 +1,27 @@
-# Compra: avances de los retos 08, 09 y 10
+# Compra: retos 08, 09 y 10
 
-## 08 · Importes del carrito
+## 08 · Importes
 
-El servidor calcula los importes a partir de los productos que recibe de la base de datos; no utiliza precios enviados por el navegador. La prueba `tests/core.test.ts` comprueba que se ignoran los precios manipulados y se suman productos diferentes. También hay pruebas de productos ocultos, tallas y cantidades.
+`calculateCart` recibe la selección y productos obtenidos por el servidor. Comprueba tallas y stock, agrupa líneas repetidas y calcula con el precio del producto. Las pruebas incluyen precios manipulados, productos ocultos y cantidades incorrectas.
 
-## 09 · Datos del comprador
+## 09 · Dirección
 
-`src/modules/orders/checkout-validation.ts` prepara la validación del correo y de los datos básicos de envío. El servidor debe facilitar la lista de países permitidos. La validación **todavía no está conectada a un formulario ni al proceso de compra**. La disponibilidad del país no sustituye la comprobación de la tarifa concreta para su código postal.
+En el carrito, «Calcular envío» solicita contacto y dirección. `previewOrder` valida los campos en el servidor y comprueba la tarifa por país y código postal. El formulario muestra los errores; los datos no se guardan ni se registran. Este cálculo **no crea un pedido ni reserva stock**.
 
-## 10 · Tarifas de envío
+## 10 · Tarifas
 
-`src/modules/shipping/rates.ts` calcula una tarifa a partir de reglas recibidas. Cada regla contiene país, zona, prefijos postales opcionales, precio en céntimos y aprobación. Si no hay ninguna coincidencia aprobada, o hay dos, devuelve `null`: quien integre la función debe impedir el pago en ese caso. Las cifras de `tests/shipping.test.ts` son ficticias.
+El administrador puede crear, editar, aprobar y eliminar tarifas en `/admin/envios`. Cada regla contiene una zona, país de dos letras, prefijos postales opcionales y precio en céntimos. Un prefijo vacío cubre todo el país. Para evitar cobrar un importe equivocado, una dirección sin tarifa aprobada o con varias coincidentes no obtiene precio.
 
-**Pendiente:** guardar las tarifas y editarlas en el panel de administración; definir las zonas y precios reales con el cliente; conectar la validación y el cálculo al pedido; conservar en este la zona y el importe aplicados. El cálculo por peso no está implementado. El checkout actual no usa estas reglas, por lo que esta preparación no habilita una venta real.
+Las tarifas reales las debe acordar el cliente. El cálculo por peso no está implementado. Cuando se implemente la compra real, el servicio deberá repetir las comprobaciones y guardar una copia de la zona y el precio en el pedido; todavía no hay pago ni reserva conectados.
 
-## Cuenta del comprador
+## Cuenta de comprador
 
-Se ha acordado correo y contraseña, con una cuenta separada del administrador. Falta implementar el registro, el acceso, la recuperación y verificación del correo, y la relación segura con sus pedidos. También hay que elegir un proveedor de correo antes de probar el envío de enlaces reales.
+Better Auth gestiona el registro, inicio de sesión, confirmación de correo y recuperación de contraseña. Sus tablas y cookies son independientes de las del administrador. `/cuenta` busca pedidos por el identificador de la sesión, nunca por el correo introducido en pantalla. El proceso futuro de creación de pedidos debe asociar la cuenta autenticada: todavía no lo hace.
+
+Para activar las cuentas, configurar `BETTER_AUTH_URL`, un `BETTER_AUTH_SECRET` privado, `RESEND_API_KEY` y `EMAIL_FROM` con un remitente verificado. Se ha preparado Resend como proveedor; falta contratarlo o configurarlo con el cliente. Sin las cuatro variables, el acceso devuelve 503. No se han creado cuentas externas ni enviado mensajes reales. El límite de intentos usa la base de datos; antes de producción hay que revisar cómo identifica las IP el proxy del despliegue.
+
+## Migraciones y pruebas
+
+Las tres migraciones se generaron con `prisma migrate dev` en PostgreSQL aislado: tarifas, cuentas y límite de intentos. En desarrollo, revisad el historial antes de ejecutar `pnpm exec prisma migrate dev`; en un despliegue se aplica con `pnpm exec prisma migrate deploy`. Prisma 7 necesita `pnpm exec prisma generate` para regenerar el cliente.
+
+`pnpm test` ejecuta las pruebas unitarias. Las pruebas de integración requieren `NOVA_TEST_DATABASE_URL` apuntando a una base de pruebas y `NODE_OPTIONS=--conditions=react-server`: comprueban la transacción de pedidos, la verificación y recuperación de cuentas y el cálculo de una tarifa aprobada.
