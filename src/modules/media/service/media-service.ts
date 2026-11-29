@@ -1,15 +1,8 @@
 import 'server-only';
-import { GetObjectCommand } from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { prisma } from '@/lib/prisma';
 import { currentAdmin } from '@/modules/auth/session';
 import { preparePhotos, storePreparedPhotos } from '../upload';
-import { cleanupMedia, storage } from '../storage';
 import * as repository from '../repository/media-repository';
-
-export async function runCleanup() {
-  return cleanupMedia();
-}
 
 export async function uploadPhoto(productId: string, entry: FormDataEntryValue | null) {
   const photos = await preparePhotos(entry === null ? [] : [entry], 1);
@@ -37,7 +30,7 @@ export async function changePhoto(
     const image = images.find((item) => item.id === imageId);
     if (!image) throw new Error('MISSING');
     if (operation === 'delete')
-      await repository.deleteImage(db, image, productId, images.length === 1);
+      await repository.deleteImage(db, image.id, productId, images.length === 1);
     const others = images.filter((item) => item.id !== imageId);
     const ordered = operation === 'primary' ? [image, ...others] : others;
     await repository.reorderImages(
@@ -47,11 +40,32 @@ export async function changePhoto(
   });
 }
 
-export async function signedImageUrl(id: string) {
+export type StoredImage =
+  | { kind: 'redirect'; url: string }
+  | {
+      kind: 'bytes';
+      data: Uint8Array<ArrayBuffer>;
+      contentType: string;
+      checksum: string | null;
+      published: boolean;
+    };
+
+export async function imageBytes(id: string): Promise<StoredImage | null> {
   const photo = await repository.findImage(id);
-  if (!photo?.object_key || (!photo.published && !(await currentAdmin()))) return null;
-  const { client, bucket } = storage();
-  return getSignedUrl(client, new GetObjectCommand({ Bucket: bucket, Key: photo.object_key }), {
-    expiresIn: 300,
-  });
+  if (!photo) return null;
+
+  if (photo.blob) {
+    if (!photo.published && !(await currentAdmin())) return null;
+    return {
+      kind: 'bytes',
+      data: photo.blob.data,
+      contentType: photo.blob.contentType,
+      checksum: photo.blob.checksum,
+      published: photo.published,
+    };
+  }
+
+  // Las imágenes de ejemplo viven en /public y no necesitan pasar por la base.
+  if (photo.sampleUrl) return { kind: 'redirect', url: photo.sampleUrl };
+  return null;
 }

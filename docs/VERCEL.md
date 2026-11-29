@@ -8,7 +8,7 @@
 
 | Archivo | Para qué sirve | ¿Se sube a Git? |
 | --- | --- | --- |
-| `.env.example` | Plantilla local con PostgreSQL y MinIO de desarrollo; demo activada | Sí |
+| `.env.example` | Plantilla local con PostgreSQL de desarrollo; demo activada | Sí |
 | `.env.production.example` | Referencia de las variables de la app que se configuran en Vercel, sin secretos | Sí |
 | `.env` | Configuración efectiva de esta máquina para Next.js y los scripts npm de mantenimiento | No |
 | `.vercel/project.json` | Vinculación local con el proyecto de Vercel | No |
@@ -33,9 +33,9 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-Con `DEMO_MODE=true`, la tienda usa prendas de ejemplo y deshabilita el acceso privado. Para usar PostgreSQL y MinIO locales, sigue el apartado «Modo real» del README y cambia `DEMO_MODE=false` en `.env`.
+Con `DEMO_MODE=true`, la tienda usa prendas de ejemplo y deshabilita el acceso privado. Para usar PostgreSQL local, sigue el apartado «Modo real» del README y cambia `DEMO_MODE=false` en `.env`.
 
-Los comandos `db:migrate`, `db:seed`, `admin:create` y `media:cleanup` cargan `.env`. No cambies su `DATABASE_URL` por la de producción salvo que quieras que esos comandos actúen sobre esa base.
+Los comandos `db:migrate`, `db:seed` y `admin:create` cargan `.env`. No cambies su `DATABASE_URL` por la de producción salvo que quieras que esos comandos actúen sobre esa base.
 
 ## Variables que necesita la aplicación en Vercel
 
@@ -45,17 +45,14 @@ Los comandos `db:migrate`, `db:seed`, `admin:create` y `media:cleanup` cargan `.
 | `DATABASE_URL` | La conexión PostgreSQL que proporciona Neon. Nunca `localhost`. |
 | `NEXT_PUBLIC_SITE_URL` | Origen público con `https://`, configurado antes de compilar. |
 | `DATABASE_CA_CERT` | Opcional; solo si PostgreSQL exige una CA específica. |
-| `S3_REGION` | Región real del bucket, necesaria para usar fotos propias. |
-| `S3_BUCKET` | Nombre real del bucket privado. |
-| `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Credenciales privadas que admite el cliente S3 actual de NOVA. |
-| `S3_ENDPOINT` | Endpoint del proveedor S3-compatible. Puede omitirse con Amazon S3 para usar el de la región. |
-| `S3_FORCE_PATH_STYLE` | `false` para Amazon S3 habitual; `true` para MinIO local. |
+
+Las fotografías se guardan en PostgreSQL (`bytea`); no se necesitan variables de almacenamiento externo.
 
 No hace falta añadir `APP_URL`, `PORT`, `NODE_ENV` ni un secreto JWT para este despliegue. `ADMIN_EMAIL` y `ADMIN_PASSWORD` son entradas del comando de alta inicial: no son necesarias para ejecutar la web ni para verificar el login de un administrador ya creado.
 
 Neon añade otras variables (`DATABASE_URL_UNPOOLED`, `PG*`, `POSTGRES_*`, `NEON_*`, etc.). Pueden quedarse en Vercel; no es necesario copiarlas una a una a `.env`. NOVA usa `DATABASE_URL` para sus consultas. La presencia de variables de Neon Auth tampoco sustituye el sistema de sesiones propio de NOVA.
 
-Los valores de ejemplo de MinIO y PostgreSQL locales no funcionan desde Vercel. Solo `NEXT_PUBLIC_SITE_URL` es pública; las credenciales nunca llevan el prefijo `NEXT_PUBLIC_`.
+Los valores de ejemplo de PostgreSQL local no funcionan desde Vercel. Solo `NEXT_PUBLIC_SITE_URL` es pública; las credenciales nunca llevan el prefijo `NEXT_PUBLIC_`.
 
 ## Vincular y exportar variables
 
@@ -125,7 +122,7 @@ Para publicar código, usa una rama y una pull request según [.github/README.md
 - `001_initial.sql` aplicada; el healthcheck del despliegue devolvió `{"status":"ok","mode":"live"}` usando acceso autenticado de Vercel.
 - `DEMO_MODE=false` en Production y Preview; `NEXT_PUBLIC_SITE_URL` configurada en Production.
 - Previews automáticas desactivadas en el proyecto; solo `main` despliega automáticamente. Las variables del entorno Preview se conservan.
-- AWS instalado en la cuenta, sin recurso S3 visible en Vercel y sin variables S3 asociadas a NOVA durante la revisión. Esto no descarta un bucket creado directamente en otra consola de AWS.
+- Las fotografías se guardan en PostgreSQL; no hay bucket externo ni variables de almacenamiento que configurar.
 - No se ha ejecutado el seed ni creado un administrador de producción durante esta configuración.
 - Vercel Authentication está activada con alcance `all_except_custom_domains`. Un despliegue correcto y un healthcheck autenticado no prueban acceso público sin sesión. Revisar Deployment Protection antes de abrir la tienda al público.
 
@@ -133,13 +130,13 @@ La reorganización del repositorio no crea recursos de pago ni publica automáti
 
 En esta máquina se guardaron los archivos de entorno anteriores en `.vercel/env-backups/` y se restableció `.env` con la plantilla de demo local. Esto no modifica las variables ni los datos del despliegue de Vercel.
 
-## Qué falta para las fotografías de Amazon
+## Fotografías
 
-Identificar el bucket y la región y comprobar que la aplicación puede subir, leer y borrar objetos. El almacenamiento debe seguir siendo privado: NOVA entrega las fotos mediante URL firmada temporal.
+Las fotos se guardan en PostgreSQL: `image_blobs.data` es `bytea` y se escribe en la misma transacción que la prenda. No hay bucket, credenciales de almacenamiento ni cola de limpieza que mantener.
 
-El cliente actual de `src/modules/media/storage.ts` exige `S3_BUCKET`, `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY`. Instalar AWS en Vercel no configura por sí solo este cliente. Si la integración entrega un rol OIDC (`AWS_ROLE_ARN`) y `S3_BUCKET_NAME`, será necesario adaptar el cliente a ese mecanismo antes de considerarlo conectado; copiar esos nombres no basta.
+La ruta `/media/[id]` entrega los bytes con `Cache-Control` inmutable para imágenes publicadas y `private, no-store` para las ocultas. El ETag evita releer el cuerpo en peticiones repetidas.
 
-Hasta que se configure y verifique S3, el catálogo puede leer prendas con imágenes locales de ejemplo, pero la subida y el servicio de fotos propias no están verificados.
+El espacio consumido cuenta en la base de datos. Cada foto se recodifica a WebP de hasta 1600×2000 (calidad 85), aproximadamente 100–300 KB; cinco fotos por prenda rondan 1 MB. Conviene vigilar el límite del plan de Neon si el catálogo crece mucho.
 
 ## Referencias
 

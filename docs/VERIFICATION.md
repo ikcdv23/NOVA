@@ -33,4 +33,4 @@ Comprobado el 14 de noviembre de 2026.
 
 La prueba en producción detectó dos versiones nativas de Sharp cargadas simultáneamente. Se unificó la app con la versión 0.35.5 de Next y se repitió satisfactoriamente el recorrido completo de administración.
 
-No se ha desplegado en Railway ni se han creado recursos externos. El despliegue requiere la cuenta del propietario, PostgreSQL, un bucket y las variables reales del README. El modo demo queda configurado localmente para poder explorar la plantilla sin servicios.
+No se ha desplegado en Railway ni se han creado recursos externos. El despliegue requiere la cuenta del propietario, PostgreSQL y las variables reales del README; las fotografías se guardan en la propia base. El modo demo queda configurado localmente para poder explorar la plantilla sin servicios.

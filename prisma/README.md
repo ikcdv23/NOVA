@@ -26,14 +26,14 @@ El cliente tipado no modifica las tablas. Prisma Migrate aplica el historial de 
 | `Product` | `products` | Prendas del catálogo |
 | `Variant` | `variants` | Tallas y existencias |
 | `Image` | `images` | Fotos de una prenda |
+| `ImageBlob` | `image_blobs` | Bytes WebP de una foto (`bytea`) |
 | `User`, `Session` | `users`, `sessions` | Administración |
 | `LoginAttempt` | `login_attempts` | Límite de intentos de acceso |
-| `MediaCleanup` | `media_cleanup` | Borrado diferido de archivos S3 |
 
-Los límites SQL existentes, como los valores permitidos para `collection` y
-la regla que exige una de `object_key` o `sample_url`, permanecen en
-`db/migrations/001_initial.sql`. Prisma los documenta indirectamente, pero
-no los sustituye.
+Los límites SQL existentes, como los valores permitidos para `collection`,
+permanecen en `db/migrations/001_initial.sql`. Prisma los documenta
+indirectamente, pero no los sustituye. Cada imagen usa `sample_url` (ejemplos
+locales) o una fila en `image_blobs` (fotos subidas desde el panel).
 
 ## Generar Prisma Client
 

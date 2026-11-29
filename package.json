@@ -19,7 +19,6 @@
     "db:migrate": "prisma migrate deploy",
     "db:seed": "tsx --env-file=.env scripts/seed.ts",
     "admin:create": "tsx --env-file=.env scripts/create-admin.ts",
-    "media:cleanup": "tsx --env-file=.env scripts/cleanup-media.ts",
     "env:pull:development": "vercel env pull .vercel/development.env --environment development",
     "env:pull:preview": "vercel env pull .vercel/preview.env --environment preview",
     "env:pull:production": "vercel env pull .vercel/production.env --environment production",
@@ -28,8 +27,6 @@
     "prisma:generate": "prisma generate"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.948.0",
-    "@aws-sdk/s3-request-presigner": "^3.948.0",
     "@fontsource/dm-sans": "^5.2.8",
     "@fontsource/stix-two-text": "^5.2.8",
     "@prisma/adapter-pg": "^7.10.1",
