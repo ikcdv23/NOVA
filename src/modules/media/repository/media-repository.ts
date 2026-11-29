@@ -11,13 +11,12 @@ export async function lockProduct(tx: Transaction, id: string) {
   return rows[0];
 }
 
-export async function listImages(tx: Transaction, productId: string) {
-  const images = await tx.image.findMany({
+export function listImages(tx: Transaction, productId: string) {
+  return tx.image.findMany({
     where: { productId },
-    select: { id: true, objectKey: true },
+    select: { id: true },
     orderBy: [{ position: 'asc' }, { id: 'asc' }],
   });
-  return images.map(({ id, objectKey }) => ({ id, object_key: objectKey }));
 }
 
 export async function deleteImage(

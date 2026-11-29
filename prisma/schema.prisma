@@ -128,7 +128,6 @@ model Variant {
 model Image {
   id        String     @id @db.Uuid
   productId String     @map("product_id") @db.Uuid
-  objectKey String?    @unique @map("object_key")
   sampleUrl String?    @map("sample_url")
   alt       String
   position  Int        @default(0)
@@ -154,14 +153,6 @@ model ImageBlob {
 
   @@index([checksum])
   @@map("image_blobs")
-}
-
-model MediaCleanup {
-  objectKey String   @id @map("object_key")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  notBefore DateTime @default(now()) @map("not_before") @db.Timestamptz(6)
-
-  @@map("media_cleanup")
 }
 
 // Created by the existing SQL migration runner, not by Prisma Migrate.
