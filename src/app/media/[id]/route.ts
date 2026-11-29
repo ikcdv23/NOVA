@@ -1,4 +1,5 @@
 import { idSchema } from '@/modules/admin/validation';
+import { imageCacheControl, imageEtag } from '@/modules/media/http';
 import { imageBytes } from '@/modules/media/service/media-service';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -14,14 +15,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       headers: { Location: image.url, 'Cache-Control': 'public, max-age=3600' },
     });
 
-  // La URL es estable y su contenido no cambia: se puede cachear para siempre.
-  const cacheControl = image.published
-    ? 'public, max-age=31536000, immutable'
-    : 'private, no-store';
-  const etag = image.checksum ? `"${image.checksum}"` : null;
+  const etag = imageEtag(image.checksum);
   const headers: Record<string, string> = {
     'Content-Type': image.contentType,
-    'Cache-Control': cacheControl,
+    'Cache-Control': imageCacheControl(image.published),
     'X-Content-Type-Options': 'nosniff',
   };
   if (etag) headers.ETag = etag;
