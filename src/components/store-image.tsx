@@ -1,5 +1,5 @@
 import Image, { type ImageProps } from 'next/image';
-// Local demo assets are optimized by Next; protected S3 redirects bypass the image cache.
+// Local demo assets are optimized by Next; database images are already normalized WebP.
 export function StoreImage(props: ImageProps) {
   return (
     <Image
