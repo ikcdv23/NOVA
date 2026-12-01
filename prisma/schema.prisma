@@ -1,5 +1,19 @@
-// Reference map of the PostgreSQL schema already used by NOVA.
-// This file does not change the database or the application.
+//  LEEME PRIMERO:
+//  Este archivo define TODAS las tablas de tu base de datos.
+//  Prisma lo usa para:
+//    1. Generar el cliente TypeScript (prisma generate)
+//    2. Crear las tablas en PostgreSQL (prisma migrate)
+//
+//  Conceptos clave que verás aquí:
+//    - @id         → Marca un campo como clave primaria
+//    - @default()  → Valor por defecto al crear un registro
+//    - @unique     → No puede haber dos registros con el mismo valor
+//    - @relation() → Define cómo dos modelos se conectan
+//    - onDelete: Cascade → Si borras el padre, se borra el hijo
+//    - @@unique()  → Restricción de unicidad compuesta (múltiples campos)
+//    - @@id()      → Clave primaria compuesta (múltiples campos)
+//    - Enum        → Lista fija de valores permitidos
+//    - Float vs Int → Float para decimales, Int para enteros
 
 generator client {
   provider = "prisma-client"
@@ -25,7 +39,7 @@ model Session {
   tokenHash String   @id @map("token_hash")
   userId    String   @map("user_id") @db.Uuid
   expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([expiresAt], map: "sessions_expiry")
   @@map("sessions")
@@ -45,6 +59,7 @@ model Product {
   slug         String    @unique
   collection   String
   category     String
+  gender       Gender    @default(MIX)
   priceCents   Int       @map("price_cents")
   measurements String
   description  String
@@ -55,9 +70,42 @@ model Product {
   updatedAt    DateTime  @default(now()) @map("updated_at") @db.Timestamptz(6)
   variants     Variant[]
   images       Image[]
+  orderItems   OrderItem[]
 
   @@index([published, collection, category], map: "products_public")
   @@map("products")
+}
+
+model Order {
+  id            String      @id @db.Uuid
+  status        String      @default("PENDING")
+  paymentStatus String      @default("PENDING") @map("payment_status")
+  email         String
+  shippingName  String      @map("shipping_name")
+  shippingAddress Json      @map("shipping_address")
+  currency      String      @default("EUR") @db.VarChar(3)
+  subtotalCents Int         @map("subtotal_cents")
+  shippingCents Int         @map("shipping_cents")
+  totalCents    Int         @map("total_cents")
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  items         OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String   @id @db.Uuid
+  orderId        String   @map("order_id") @db.Uuid
+  productId      String?  @map("product_id") @db.Uuid
+  productName    String   @map("product_name")
+  size           String
+  quantity       Int
+  unitPriceCents Int      @map("unit_price_cents")
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product        Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@map("order_items")
 }
 
 model Variant {
@@ -65,7 +113,7 @@ model Variant {
   size      String
   stock     Int
   position  Int     @default(0)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([productId, size])
   @@map("variants")
@@ -78,7 +126,7 @@ model Image {
   sampleUrl String? @map("sample_url")
   alt       String
   position  Int     @default(0)
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@index([productId, position], map: "images_product")
   @@map("images")
@@ -98,4 +146,10 @@ model SchemaMigration {
   appliedAt DateTime? @default(now()) @map("applied_at") @db.Timestamptz(6)
 
   @@map("schema_migrations")
+}
+
+enum Gender {
+ MALE
+ FEMALE
+ MIX
 }
