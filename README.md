@@ -58,7 +58,7 @@ En el `.env` local, rellena temporalmente:
 
 ```dotenv
 ADMIN_EMAIL=tu-correo@tu-dominio.es
-ADMIN_PASSWORD=una-contrasena-larga-unica-de-al-menos-14-caracteres
+ADMIN_PASSWORD=una-contrasena-larga-unica-de-al-menos-8-caracteres
 ```
 
 Ejecuta `npm run admin:create` y entra en `/admin/login`. El comando admite entre 8 y 128 caracteres; se recomienda una contraseña única de al menos 14. Guarda un hash scrypt con sal aleatoria y rechaza correos existentes. Elimina `ADMIN_PASSWORD` del entorno después. No hay registro público ni recuperación por correo. Para revocar sesiones, elimina las filas de `sessions` del usuario; para recuperar acceso, crea otro administrador desde un entorno autorizado.
