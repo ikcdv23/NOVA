@@ -4,7 +4,7 @@ const pool = new Pool({
   connectionString: 'postgresql://nova_qa:local_qa_only@127.0.0.1:55439/nova_qa',
 });
 test.afterAll(async () => pool.end());
-test('public filters, product sizes, persistent cart and WhatsApp quote', async ({ page }) => {
+test('public filters, product sizes, persistent cart and server quote', async ({ page }) => {
   await page.goto('/catalogo?collection=nueva&size=L&category=Camisas&q=Oxford');
   await expect(page.locator('.product-card')).toHaveCount(2);
   await page.getByRole('heading', { name: 'Camisa Oxford', exact: true }).click();
@@ -20,17 +20,15 @@ test('public filters, product sizes, persistent cart and WhatsApp quote', async 
     '00000000-0000-4000-8000-000000000002',
     'M',
   ]);
-  let whatsApp = '';
-  await page.route('https://wa.me/**', async (route) => {
-    whatsApp = route.request().url();
-    await route.fulfill({ body: 'WhatsApp intercepted for test' });
-  });
-  await page.getByRole('button', { name: /Solicitar por WhatsApp/ }).click();
-  await expect.poll(() => whatsApp).toContain('34695056234');
-  const message = new URL(whatsApp).searchParams.get('text')!;
-  expect(message).toContain('Talla: M · Cantidad: 2');
-  expect(message).toContain('90,00');
-  expect(message).toContain('confirmarme la disponibilidad');
+  await page.getByLabel('Correo electrónico', { exact: true }).fill('qa@example.test');
+  await page.getByLabel('Nombre completo').fill('Prueba local');
+  await page.getByLabel('Dirección', { exact: true }).fill('Calle de prueba 1');
+  await page.getByLabel('Localidad').fill('Madrid');
+  await page.getByLabel('Código postal').fill('28001');
+  await page.getByLabel('País', { exact: true }).selectOption('ES');
+  await page.getByRole('button', { name: 'Calcular envío y total' }).click();
+  await expect(page.locator('.order-totals')).toContainText('95,00');
+  await expect(page.getByRole('link', { name: 'Inicia sesión para continuar' })).toBeVisible();
   const after = await pool.query('SELECT stock FROM variants WHERE product_id=$1 AND size=$2', [
     '00000000-0000-4000-8000-000000000002',
     'M',
@@ -46,7 +44,7 @@ test('mobile menu and no horizontal overflow on public routes', async ({ page })
   for (const route of [
     '/',
     '/catalogo',
-    '/producto/bomber-piel',
+    '/producto/camisa-oxford',
     '/carrito',
     '/contacto',
     '/sobre-la-tienda',
@@ -100,9 +98,7 @@ test('protected admin CRUD, images, visibility, direct action denial and logout'
     .getByLabel('Subir una foto')
     .setInputFiles({ name: 'bad.png', mimeType: 'image/png', buffer: Buffer.from('not-an-image') });
   await page.getByRole('button', { name: /Subir foto/ }).click();
-  await expect(page.locator('.photo-manager [role="alert"]')).toContainText(
-    'No se ha podido leer',
-  );
+  await expect(page.locator('.photo-manager [role="alert"]')).toContainText('No se ha podido leer');
   for (let i = 1; i < 5; i++) {
     await page.getByLabel('Subir una foto').setInputFiles('public/images/shirt.png');
     await page.getByRole('button', { name: /Subir foto/ }).click();

@@ -1,4 +1,5 @@
 import 'server-only';
+import { expireReservations } from '@/modules/orders/service/checkout-service';
 import { isDemo } from '@/lib/db';
 import { requireAdmin } from '@/modules/auth/session';
 import { demoProducts } from '../demo';
@@ -7,7 +8,10 @@ import * as repository from '../repository/catalog-repository';
 import type { Filters } from '../types';
 
 export async function getPublicProducts(filters: Filters = {}) {
-  const products = isDemo() ? demoProducts : await repository.findPublishedProducts();
+  if (!isDemo()) await expireReservations();
+  const products = isDemo()
+    ? demoProducts.filter((p) => p.saleCondition === 'NEW')
+    : await repository.findPublishedProducts();
   return filterProducts(products, filters);
 }
 

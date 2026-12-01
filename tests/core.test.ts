@@ -74,6 +74,8 @@ test('cart ignores prices supplied by the browser and adds different products', 
   assert.equal(calculateCart(items, [first, second]).total, first.priceCents + second.priceCents);
 });
 const valid = {
+  gender: 'MIX',
+  saleCondition: 'NEW',
   name: 'Camisa Oxford',
   slug: 'camisa-oxford',
   collection: 'nueva',

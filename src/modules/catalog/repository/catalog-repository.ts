@@ -2,6 +2,7 @@ import 'server-only';
 import { prisma } from '@/lib/prisma';
 import type { Prisma } from '@/generated/prisma-client/client';
 import type { Product } from '../types';
+import { secondHandEnabled } from '@/modules/settings/service';
 
 // Seleccionamos solo lo que necesita el catálogo y ordenamos sus relaciones.
 const select = {
@@ -10,6 +11,8 @@ const select = {
   slug: true,
   collection: true,
   category: true,
+  gender: true,
+  saleCondition: true,
   priceCents: true,
   description: true,
   condition: true,
@@ -39,13 +42,34 @@ function toProduct(row: CatalogRow): Product {
   };
 }
 
-export async function findPublishedProducts(): Promise<Product[]> {
-  const rows = await prisma.product.findMany({
-    where: { published: true },
+export async function findPublishedProducts(
+  db: Prisma.TransactionClient = prisma,
+): Promise<Product[]> {
+  const allowUsed = await secondHandEnabled();
+  const rows = await db.product.findMany({
+    where: { published: true, saleCondition: { in: allowUsed ? ['NEW', 'USED'] : ['NEW'] } },
     orderBy: { createdAt: 'desc' },
     select,
   });
-  return rows.map(toProduct);
+  const reservations = await db.reservation.groupBy({
+    by: ['productId', 'size'],
+    where: { status: 'ACTIVE', productId: { in: rows.map((p) => p.id) } },
+    _sum: { quantity: true },
+  });
+  return rows.map((row) =>
+    toProduct({
+      ...row,
+      variants: row.variants.map((v) => ({
+        ...v,
+        stock: Math.max(
+          0,
+          v.stock -
+            (reservations.find((r) => r.productId === row.id && r.size === v.size)?._sum.quantity ??
+              0),
+        ),
+      })),
+    }),
+  );
 }
 export async function findAdminProducts(): Promise<Product[]> {
   const rows = await prisma.product.findMany({ orderBy: { createdAt: 'desc' }, select });

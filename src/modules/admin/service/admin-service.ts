@@ -47,6 +47,12 @@ export async function saveProduct(
 export async function setVisibility(id: string, published: boolean) {
   await prisma.$transaction(async (db) => {
     await repository.lockProduct(db, id);
+    if (
+      published &&
+      (await db.product.findUnique({ where: { id }, select: { saleCondition: true } }))
+        ?.saleCondition === 'UNREVIEWED'
+    )
+      throw new Error('CLASSIFY');
     if (published && !(await repository.countImages(db, id))) throw new Error('PHOTO');
     await repository.setVisibility(db, id, published);
   });
