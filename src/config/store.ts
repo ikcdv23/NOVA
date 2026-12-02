@@ -3,7 +3,7 @@ export const store = {
   name: 'D Bamba',
   shortName: 'D Bamba',
   email: 'nogayediop307@gmail.com ',
-  whatsapp: '34695056234',
+  whatsapp: '34634987561',
   instagram: 'https://www.instagram.com/bambaaa06/',
   tagline: 'Tu forma de llevarlo.',
   description:

@@ -1,5 +1,9 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
+import { loadEnvFile } from 'node:process';
 import { defineConfig } from 'prisma/config';
+
+// Prisma CLI does not load .env automatically. Keep environment-only builds working.
+if (existsSync('.env')) loadEnvFile('.env');
 
 export default defineConfig({
   schema: 'prisma/schema.prisma',
