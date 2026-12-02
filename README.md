@@ -2,6 +2,8 @@
 
 📚 **Documentación y aprendizaje:** [índice de NOVA](docs/README.md) · [mapa de retos de Syncro](docs/MAPA-RETOS.md).
 
+**¿Equipo nuevo o dudas para arrancar?** Sigue [Arranque local paso a paso](docs/ARRANQUE-LOCAL.md): instalación inicial, `.env`, Docker, fotos, migraciones, administrador, arranque diario y errores habituales. Incluye equivalencias para pnpm 10.
+
 Tienda de ropa y calzado para hombre y mujer. Next.js 16, TypeScript, PostgreSQL, Prisma y fotografías en almacenamiento S3-compatible.
 
 **Entrega actual:** [guía del MVP de diciembre](docs/mvp/README.md). Incluye cuentas, pedidos, reservas y seguimiento en entorno de prueba. Los cobros reales siguen desactivados hasta confirmar la pasarela del banco. Las instrucciones históricas de WhatsApp no describen el nuevo checkout.
@@ -46,7 +48,7 @@ Se utiliza Webpack de Next para evitar restricciones de enlaces de Turbopack en 
 ## Modo real: PostgreSQL y S3
 
 1. Arranca Docker Desktop y ejecuta `docker compose up -d`. Incluye PostgreSQL en 5433 y MinIO en 9000, ambos restringidos a localhost. El puerto 5433 evita conflictos con otros PostgreSQL en el puerto habitual 5432; debe coincidir con el puerto de `DATABASE_URL` en `.env`.
-2. Abre la consola de MinIO en http://localhost:9001, usa las credenciales locales de `.env.example` y crea el bucket **nova-images**, privado. No uses esas credenciales en producción.
+2. El servicio `minio` usa [Silo](https://github.com/pgsty/silo), una continuación compatible de MinIO con una versión fija; la imagen original `minio/minio` ya no está disponible. Abre su consola en http://localhost:9001, usa las credenciales locales de `.env.example` y crea el bucket **nova-images**, privado. No uses esas credenciales en producción.
 3. En `.env`, cambia `DEMO_MODE=false`. Las otras variables de ejemplo conectan con estos servicios locales.
 4. Ejecuta `npm run db:migrate` sobre una base nueva o ya preparada para Prisma Migrate. Para una base existente con el historial antiguo, revisa primero [la transición](docs/PEDIDOS-PRISMA-PASO-A-PASO.md#6-cómo-trabajar-en-adelante).
 5. Opcional: `npm run db:seed`. Inserta ocho prendas sin sobrescribir las existentes. Sus imágenes de ejemplo se sirven desde `public/images`.

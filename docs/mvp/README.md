@@ -6,6 +6,8 @@ Objetivo: abrir antes del **18 de diciembre**, tras comprobar una compra real. E
 
 ## Leer en este orden
 
+Si necesitas poner en marcha la rama, sigue primero [Arranque local paso a paso](../ARRANQUE-LOCAL.md). El entorno de QA aislado y sus pruebas automatizadas se explican en la guía de pruebas del punto 3.
+
 1. [Catálogo y cuentas](CATALOGO-Y-CUENTAS.md): qué ha cambiado y dónde verlo.
 2. [Compra y reservas](COMPRA-Y-RESERVAS.md): qué ocurre al pulsar cada botón.
 3. [Pruebas y migraciones](PRUEBAS-Y-MIGRACIONES.md): cómo arrancarlo sin tocar producción.

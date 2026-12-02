@@ -8,6 +8,8 @@ Esta es la puerta de entrada para encontrar documentación del proyecto y relaci
 
 ## Empezar por aquí
 
+Para instalar la tienda en otro ordenador o retomarla otro día, empieza por [Arranque local paso a paso](ARRANQUE-LOCAL.md). Reúne la configuración, los servicios, el administrador y los errores habituales en un solo recorrido.
+
 1. [Guía general del proyecto](../README.md): instalación, arquitectura y funcionamiento actual.
 2. [Retos de ecommerce](RETOS-ECOMMERCE.md): los 32 retos, sus objetivos, teoría, ejercicios y criterios.
 3. [Mapa de retos y documentación](MAPA-RETOS.md): qué leer para cada reto y dónde encontrar cada parte.
