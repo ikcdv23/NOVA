@@ -1,30 +1,20 @@
 'use client';
 import { StoreImage } from '@/components/store-image';
 import Link from 'next/link';
-import { useState } from 'react';
 import { useCart } from '@/modules/cart/provider';
-import { prepareWhatsApp } from '@/modules/cart/actions/cart-actions';
 import { money } from '@/config/store';
 import type { Product } from '@/modules/catalog/types';
-export function CartPage({ products }: { products: Product[] }) {
+import { ShippingPreview, type CheckoutOptions } from './shipping-preview';
+export function CartPage({
+  products,
+  checkoutOptions,
+}: {
+  products: Product[];
+  checkoutOptions: CheckoutOptions;
+}) {
   const { items, ready, update, remove } = useCart();
-  const [error, setError] = useState(''),
-    [pending, setPending] = useState(false);
   const rows = items.map((i) => ({ item: i, p: products.find((p) => p.id === i.productId) }));
   const total = rows.reduce((sum, { item, p }) => sum + (p?.priceCents ?? 0) * item.quantity, 0);
-  async function request() {
-    setPending(true);
-    setError('');
-    try {
-      const result = await prepareWhatsApp(items);
-      if (result.error) setError(result.error);
-      if (result.url) window.location.assign(result.url);
-    } catch {
-      setError('No se ha podido conectar. Vuelve a intentarlo.');
-    } finally {
-      setPending(false);
-    }
-  }
   if (!ready) return <p role="status">Cargando tu selección…</p>;
   if (!items.length)
     return (
@@ -89,18 +79,10 @@ export function CartPage({ products }: { products: Product[] }) {
           <span>Total de prendas</span>
           <strong>{money(total)}</strong>
         </div>
-        <p>Revisaremos contigo la disponibilidad y los detalles de entrega.</p>
-        <button className="button full" disabled={pending} onClick={request}>
-          {pending ? 'Comprobando…' : 'Solicitar por WhatsApp'} <span>↗</span>
-        </button>
-        {error && (
-          <p role="alert" className="error-text">
-            {error}
-          </p>
-        )}
-        <p className="small">
-          Sin pago online ni reserva automática. El envío, si corresponde, se acuerda con la tienda.
-        </p>
+        <ShippingPreview {...checkoutOptions} />
+        <Link className="text-link" href="/cuenta">
+          Mis pedidos →
+        </Link>
         <Link className="text-link" href="/catalogo">
           Seguir explorando →
         </Link>

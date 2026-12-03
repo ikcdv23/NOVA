@@ -24,6 +24,7 @@ export function calculateCart(items: CartItem[], products: Product[]) {
   }
   if (!merged.size) throw new Error('Tu selección está vacía.');
   const lines = [...merged.values()].map((item) => {
+    if (item.quantity > 99) throw new Error('Máximo 99 unidades por talla.');
     const product = products.find((p) => p.id === item.productId && p.published);
     const variant = product?.variants.find((v) => v.size === item.size);
     if (!product || !variant)
@@ -58,7 +59,7 @@ export function quoteCart(items: CartItem[], products: Product[]) {
     '',
     '¿Podéis confirmarme la disponibilidad y el importe final, incluidos los gastos de envío si corresponden? Entiendo que esta solicitud no reserva las prendas.',
   ].join('\n');
-  
+
   return {
     lines,
     total,

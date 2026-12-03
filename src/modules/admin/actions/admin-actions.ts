@@ -56,6 +56,11 @@ export async function saveProduct(
   try {
     productId = await service.saveProduct(id, parsed.data, photos);
   } catch (error) {
+    if (error instanceof Error && error.message === 'RESERVED')
+      return {
+        error:
+          'Hay unidades reservadas en un pedido. Espera a que se pague o caduque antes de editar.',
+      };
     if (error instanceof Error && error.message === 'PHOTO')
       return {
         error: 'Falta una fotografía para poder publicar.',
@@ -94,7 +99,9 @@ export async function setVisibility(id: string, published: boolean): Promise<Act
     return { error: 'Solicitud no válida.' };
   try {
     await service.setVisibility(id, published);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'CLASSIFY')
+      return { error: 'Clasifica el producto como nuevo o segunda mano antes de publicarlo.' };
     return { error: 'Para publicar, la prenda debe tener al menos una foto.' };
   }
   revalidatePath('/', 'layout');
@@ -105,7 +112,9 @@ export async function deleteProduct(id: string): Promise<ActionState> {
   if (!idSchema.safeParse(id).success) return { error: 'Prenda no válida.' };
   try {
     await service.deleteProduct(id);
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === 'RESERVED')
+      return { error: 'Hay unidades reservadas. Espera a que se pague o caduque el pedido.' };
     return { error: 'No se ha podido eliminar la prenda.' };
   }
   revalidatePath('/', 'layout');

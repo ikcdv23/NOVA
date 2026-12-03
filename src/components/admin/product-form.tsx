@@ -3,7 +3,14 @@ import { StoreImage } from '@/components/store-image';
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { categories, conditions, type Product, type Variant } from '@/modules/catalog/types';
+import {
+  categories,
+  conditions,
+  genders,
+  saleConditions,
+  type Product,
+  type Variant,
+} from '@/modules/catalog/types';
 import { saveProduct } from '@/modules/admin/actions/admin-actions';
 import { slugifyProductName, type ActionState } from '@/modules/admin/validation';
 import { uploadPhoto, changePhoto } from '@/modules/media/actions/media-actions';
@@ -14,6 +21,7 @@ const measurementExamples: Record<string, string> = {
   Denim: 'Cintura 42 cm · Tiro 29 cm · Largo total 104 cm · Bajo 20 cm',
   Punto: 'Pecho (de sisa a sisa) 54 cm · Hombros 46 cm · Largo 66 cm · Manga 61 cm',
   Pantalones: 'Cintura 43 cm · Tiro 30 cm · Largo total 102 cm · Bajo 21 cm',
+  Calzado: 'Talla EU 39 · Longitud interior 25 cm',
   Accesorios: 'Ancho 28 cm · Alto 18 cm · Fondo 8 cm',
 };
 
@@ -136,16 +144,46 @@ export function ProductForm({ product: p }: { product?: Product }) {
 
             <label htmlFor="collection">
               <FieldName>Colección</FieldName>
-              <select id="collection" name="collection" defaultValue={p?.collection ?? 'vintage'}>
-                <option value="vintage">Vintage / segunda mano</option>
+              <select id="collection" name="collection" defaultValue={p?.collection ?? 'nueva'}>
+                <option value="vintage">Estilo vintage</option>
                 <option value="nueva">Ropa nueva</option>
               </select>
               <span className="field-help">
-                Indica si la prenda ha tenido un propietario anterior.
+                El estilo es independiente de si el producto es nuevo o usado.
               </span>
               <FieldError state={state} name="collection" />
             </label>
 
+            <label htmlFor="gender">
+              <FieldName>Destinatario</FieldName>
+              <select id="gender" name="gender" defaultValue={p?.gender ?? 'MIX'}>
+                {Object.entries(genders).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <FieldError state={state} name="gender" />
+            </label>
+            <label htmlFor="saleCondition">
+              <FieldName>Nuevo o segunda mano</FieldName>
+              <select
+                id="saleCondition"
+                name="saleCondition"
+                defaultValue={p?.saleCondition ?? 'NEW'}
+              >
+                {Object.entries(saleConditions).map(([key, label]) => (
+                  <option key={key} value={key}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <FieldError state={state} name="saleCondition" />
+              <span className="field-help">
+                Los productos pendientes de clasificar no se muestran. La segunda mano depende de la
+                configuración de la tienda.
+              </span>
+            </label>
             <label htmlFor="category">
               <FieldName>Categoría</FieldName>
               <select
@@ -191,7 +229,7 @@ export function ProductForm({ product: p }: { product?: Product }) {
               <select
                 id="condition"
                 name="condition"
-                defaultValue={p?.condition ?? 'Muy buen estado'}
+                defaultValue={p?.condition ?? 'Nueva con etiquetas'}
               >
                 {conditions.map((value) => (
                   <option key={value}>{value}</option>
@@ -307,7 +345,7 @@ export function ProductForm({ product: p }: { product?: Product }) {
                     required
                     maxLength={20}
                     value={variant.size}
-                    placeholder="Ej. M o 42"
+                    placeholder={category === 'Calzado' ? 'Ej. EU 39' : 'Ej. M o 42'}
                     onChange={(event) =>
                       setVariants((previous) =>
                         previous.map((item, position) =>

@@ -1,12 +1,6 @@
-/*
-  Warnings:
-
-  - The `status` column on the `orders` table would be dropped and recreated. This will lead to data loss if there is data in the column.
-
-*/
--- CreateEnum
+-- Reviewed conversion of the generated migration: keep existing order states.
+-- If a legacy value is unsupported, the cast fails and requires explicit review.
 CREATE TYPE "OrderStatus" AS ENUM ('PENDING', 'COMPLETE', 'CANCELED');
-
--- AlterTable
-ALTER TABLE "orders" DROP COLUMN "status",
-ADD COLUMN     "status" "OrderStatus" NOT NULL DEFAULT 'PENDING';
+ALTER TABLE "orders" ALTER COLUMN "status" DROP DEFAULT;
+ALTER TABLE "orders" ALTER COLUMN "status" TYPE "OrderStatus" USING "status"::"OrderStatus";
+ALTER TABLE "orders" ALTER COLUMN "status" SET DEFAULT 'PENDING';

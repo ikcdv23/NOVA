@@ -18,7 +18,7 @@ export function CampaignHero() {
         <h1 id="campaign-title">{store.name}</h1>
         <div className="campaign-bottom">
           <p>
-            Ropa masculina nueva y vintage.
+            Ropa y calzado para hombre y mujer.
             <br />
             Tu forma de llevarlo.
           </p>
