@@ -13,17 +13,17 @@ export default function About() {
             de llevarlo.
           </h1>
           <p className="lead">
-            {store.name} reúne ropa masculina nueva y vintage. Prendas con carácter, elegidas para
-            que las hagas tuyas.
+            {store.name} reúne ropa y calzado para hombre y mujer. Prendas con carácter, elegidas
+            para que las hagas tuyas.
           </p>
           <p>
             Nos interesan las siluetas relajadas, las texturas que ganan con el tiempo y los básicos
-            que vuelven una y otra vez. Reunimos prendas nuevas y de segunda mano en un mismo lugar,
+            que vuelven una y otra vez. Elegimos prendas por sus tejidos, su corte y sus detalles,
             para que elijas con tu propio criterio.
           </p>
           <p>
             Cada ficha muestra la talla, las medidas y el estado de conservación. Si algo no está
-            claro, lo hablamos. La compra empieza con una conversación, sin prisas.
+            claro, lo hablamos. Puedes consultarnos antes de elegir.
           </p>
           <Link className="button" href="/catalogo">
             Explorar la colección ↗
@@ -47,10 +47,10 @@ export default function About() {
           </p>
         </div>
         <div>
-          <h3>El tiempo deja carácter</h3>
+          <h3>El detalle cuenta</h3>
           <p>
-            Las marcas de uso se describen en cada ficha. Puedes pedir detalles o fotos adicionales
-            por WhatsApp antes de decidir.
+            El material y los detalles se describen en cada ficha. Puedes pedir detalles o fotos
+            adicionales por WhatsApp antes de decidir.
           </p>
         </div>
       </section>

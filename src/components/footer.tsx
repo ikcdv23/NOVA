@@ -12,7 +12,7 @@ export function Footer() {
             <br />
             empieza aquí.
           </p>
-          <span>Ropa nueva y vintage. A tu manera.</span>
+          <span>Ropa y calzado. A tu manera.</span>
         </div>
         <nav aria-label="Enlaces al pie">
           <div>
@@ -35,7 +35,7 @@ export function Footer() {
         <span>
           © {new Date().getFullYear()} {store.name}
         </span>
-        <span>Compra por WhatsApp · Sin reserva automática</span>
+        <span>Hombre · Mujer · Calzado</span>
         <Link href="/sobre-la-tienda#plantilla">Sobre las imágenes</Link>
       </div>
     </footer>

@@ -27,6 +27,7 @@ test(
           name: 'Prenda de prueba',
           slug: `test-${id}`,
           collection: 'nueva',
+          saleCondition: 'NEW',
           category: 'test',
           priceCents: 2000,
           measurements: '',

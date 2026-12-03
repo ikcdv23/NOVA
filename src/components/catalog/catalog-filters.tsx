@@ -1,8 +1,16 @@
 import Link from 'next/link';
-import { categories, conditions, type Filters } from '@/modules/catalog/types';
+import { categories, conditions, genders, type Filters } from '@/modules/catalog/types';
 
 /** Server-rendered GET form: native disclosure, no browser state or new API. */
-export function CatalogFilters({ filters, sizes }: { filters: Filters; sizes: string[] }) {
+export function CatalogFilters({
+  filters,
+  sizes,
+  usedEnabled,
+}: {
+  filters: Filters;
+  sizes: string[];
+  usedEnabled: boolean;
+}) {
   return (
     <details
       className="catalog-tools"
@@ -27,11 +35,22 @@ export function CatalogFilters({ filters, sizes }: { filters: Filters; sizes: st
             <select name="collection" defaultValue={filters.collection ?? ''}>
               <option value="">Todas las prendas</option>
               <option value="nueva">Ropa nueva</option>
-              <option value="vintage">Vintage / segunda mano</option>
+              <option value="vintage">Estilo vintage</option>
             </select>
           </label>
         </div>
         <div className="filter-row">
+          <label>
+            Para quién
+            <select name="gender" defaultValue={filters.gender ?? ''}>
+              <option value="">Todos</option>
+              {Object.entries(genders).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </label>
           <label>
             Categoría
             <select name="category" defaultValue={filters.category ?? ''}>
@@ -76,9 +95,11 @@ export function CatalogFilters({ filters, sizes }: { filters: Filters; sizes: st
             Estado
             <select name="condition" defaultValue={filters.condition ?? ''}>
               <option value="">Todos</option>
-              {conditions.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
+              {conditions
+                .filter((c) => usedEnabled || c === 'Nueva con etiquetas')
+                .map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
             </select>
           </label>
           <label>

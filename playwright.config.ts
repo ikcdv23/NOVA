@@ -11,6 +11,8 @@ export default defineConfig({
     baseURL: process.env.QA_URL ?? 'http://localhost:3001',
     channel: process.env.QA_BROWSER ?? (process.platform === 'win32' ? 'msedge' : 'chromium'),
     headless: true,
+    actionTimeout: 20000,
+    navigationTimeout: 30000,
     viewport: { width: 1440, height: 1000 },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

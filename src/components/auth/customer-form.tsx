@@ -41,12 +41,20 @@ export function CustomerForm({
             : 'Si el correo es válido, recibirás un enlace para confirmar tu cuenta.',
         );
       } else if (mode === 'forgot') {
-        await customerAuthClient.requestPasswordReset({ email, redirectTo: '/cuenta/restablecer' });
+        const result = await customerAuthClient.requestPasswordReset({
+          email,
+          redirectTo: '/cuenta/restablecer',
+        });
+        if (result.error) throw new Error('RESET_UNAVAILABLE');
         setMessage(
           'Si existe una cuenta con ese correo, recibirás un enlace para recuperar la contraseña.',
         );
       } else if (mode === 'verify') {
-        await customerAuthClient.sendVerificationEmail({ email, callbackURL: '/cuenta/acceso' });
+        const result = await customerAuthClient.sendVerificationEmail({
+          email,
+          callbackURL: '/cuenta/acceso',
+        });
+        if (result.error) throw new Error('VERIFY_UNAVAILABLE');
         setMessage('Si hay una cuenta pendiente de confirmar, recibirás un enlace en tu correo.');
       } else {
         const token = new URLSearchParams(window.location.search).get('token');

@@ -67,35 +67,37 @@ model ShippingRate {
 
 // Cuentas de compradores, independientes de los usuarios administradores.
 model Customer {
-  id            String @id
+  id            String            @id
   name          String
-  email         String @unique
-  emailVerified Boolean @default(false)
+  email         String            @unique
+  emailVerified Boolean           @default(false)
   image         String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
   sessions      CustomerSession[]
   accounts      CustomerAccount[]
   orders        Order[]
+
   @@map("customers")
 }
 
 model CustomerSession {
-  id        String @id
+  id        String   @id
   expiresAt DateTime
-  token     String @unique
+  token     String   @unique
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   ipAddress String?
   userAgent String?
   userId    String
   user      Customer @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@map("customer_sessions")
 }
 
 model CustomerAccount {
-  id                    String @id
+  id                    String    @id
   accountId             String
   providerId            String
   userId                String
@@ -106,20 +108,22 @@ model CustomerAccount {
   refreshTokenExpiresAt DateTime?
   scope                 String?
   password              String?
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-  user                  Customer @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  user                  Customer  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
   @@map("customer_accounts")
 }
 
 model CustomerVerification {
-  id         String @id
+  id         String   @id
   identifier String
   value      String
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
   @@index([identifier])
   @@map("customer_verifications")
 }
@@ -129,55 +133,121 @@ model CustomerRateLimit {
   key         String @unique
   count       Int
   lastRequest BigInt
+
   @@map("customer_rate_limits")
 }
 
+enum SaleCondition {
+  NEW
+  USED
+  UNREVIEWED
+}
+
+model StoreSettings {
+  id                String  @id @default("store")
+  secondHandEnabled Boolean @default(false)
+
+  @@map("store_settings")
+}
+
 model Product {
-  id           String      @id @db.Uuid
-  name         String
-  slug         String      @unique
-  collection   String
-  category     String
-  gender       Gender      @default(MIX)
-  priceCents   Int         @map("price_cents")
-  measurements String
-  description  String
-  condition    String
-  published    Boolean     @default(false)
-  featured     Boolean     @default(false)
-  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime    @default(now()) @map("updated_at") @db.Timestamptz(6)
-  variants     Variant[]
-  images       Image[]
-  orderItems   OrderItem[]
+  id            String        @id @db.Uuid
+  name          String
+  slug          String        @unique
+  collection    String
+  category      String
+  saleCondition SaleCondition @default(UNREVIEWED) @map("sale_condition")
+  gender        Gender        @default(MIX)
+  priceCents    Int           @map("price_cents")
+  measurements  String
+  description   String
+  condition     String
+  published     Boolean       @default(false)
+  featured      Boolean       @default(false)
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime      @default(now()) @map("updated_at") @db.Timestamptz(6)
+  variants      Variant[]
+  images        Image[]
+  orderItems    OrderItem[]
 
   @@index([published, collection, category], map: "products_public")
   @@map("products")
 }
 
 model Order {
-  id              String      @id @db.Uuid
-  status          OrderStatus @default(PENDING)
-  paymentStatus   String      @default("PENDING") @map("payment_status")
+  id              String              @id @db.Uuid
+  status          OrderStatus         @default(PENDING)
+  paymentStatus   String              @default("PENDING") @map("payment_status")
   email           String
-  shippingName    String      @map("shipping_name")
-  shippingAddress Json        @map("shipping_address")
-  currency        String      @default("EUR") @db.VarChar(3)
-  subtotalCents   Int         @map("subtotal_cents")
-  shippingCents   Int         @map("shipping_cents")
-  totalCents      Int         @map("total_cents")
-  createdAt       DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  shippingName    String              @map("shipping_name")
+  shippingAddress Json                @map("shipping_address")
+  currency        String              @default("EUR") @db.VarChar(3)
+  subtotalCents   Int                 @map("subtotal_cents")
+  shippingCents   Int                 @map("shipping_cents")
+  totalCents      Int                 @map("total_cents")
+  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
   items           OrderItem[]
-  customerId      String?     @map("customer_id")
-  customer        Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  refundReference String?             @unique @map("refund_reference")
+  refundedAt      DateTime?           @map("refunded_at")
+  restockedAt     DateTime?           @map("restocked_at")
+  checkoutKey     String?             @unique @map("checkout_key")
+  shippingZone    String?             @map("shipping_zone")
+  expiresAt       DateTime?           @map("expires_at")
+  trackingCarrier String?             @map("tracking_carrier")
+  trackingNumber  String?             @map("tracking_number")
+  trackingUrl     String?             @map("tracking_url")
+  shippedAt       DateTime?           @map("shipped_at")
+  updatedAt       DateTime            @default(now()) @updatedAt @map("updated_at")
+  reservations    Reservation[]
+  notifications   OrderNotification[]
+  customerId      String?             @map("customer_id")
+  customer        Customer?           @relation(fields: [customerId], references: [id], onDelete: SetNull)
 
   @@map("orders")
 }
 
 enum OrderStatus {
   PENDING
+  PAID
+  PREPARING
+  SHIPPED
   COMPLETE
   CANCELED
+  EXPIRED
+  PAYMENT_REVIEW
+}
+
+enum ReservationStatus {
+  ACTIVE
+  COMMITTED
+  RELEASED
+}
+
+model Reservation {
+  id        String            @id @default(uuid()) @db.Uuid
+  orderId   String            @map("order_id") @db.Uuid
+  productId String            @map("product_id") @db.Uuid
+  size      String
+  quantity  Int
+  status    ReservationStatus @default(ACTIVE)
+  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, productId, size])
+  @@index([productId, size, status])
+  @@map("reservations")
+}
+
+model OrderNotification {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  kind      String
+  status    String   @default("PENDING")
+  attempts  Int      @default(0)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, kind])
+  @@map("order_notifications")
 }
 
 model OrderItem {

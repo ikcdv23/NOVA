@@ -7,7 +7,7 @@ import { useCart } from '@/modules/cart/provider';
 import { store } from '@/config/store';
 import { Wordmark } from '@/components/brand/wordmark';
 
-export function Header() {
+export function Header({ customerEnabled = false }: { customerEnabled?: boolean }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -46,12 +46,20 @@ export function Header() {
         >
           La colección
         </Link>
-        <Link href="/catalogo?collection=nueva" onClick={() => setOpen(false)}>
-          Ropa nueva
+        <Link href="/catalogo?gender=MALE" onClick={() => setOpen(false)}>
+          Hombre
         </Link>
-        <Link href="/catalogo?collection=vintage" onClick={() => setOpen(false)}>
-          Vintage
+        <Link href="/catalogo?gender=FEMALE" onClick={() => setOpen(false)}>
+          Mujer
         </Link>
+        <Link href="/catalogo?category=Calzado" onClick={() => setOpen(false)}>
+          Calzado
+        </Link>
+        {customerEnabled && (
+          <Link className="nav-mobile-only" href="/cuenta" onClick={() => setOpen(false)}>
+            Mi cuenta
+          </Link>
+        )}
         <Link className="nav-mobile-only" href="/sobre-la-tienda" onClick={() => setOpen(false)}>
           {store.name}
         </Link>
@@ -68,7 +76,11 @@ export function Header() {
         <Wordmark />
       </Link>
       <div className="header-actions">
-        <Link href="/cuenta">Cuenta</Link>
+        {customerEnabled && (
+          <Link className="header-account" href="/cuenta">
+            Cuenta
+          </Link>
+        )}
         <Link className="header-contact" href="/contacto">
           Hablemos
         </Link>

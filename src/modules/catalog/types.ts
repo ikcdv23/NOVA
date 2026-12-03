@@ -1,4 +1,4 @@
-export const collections = { nueva: 'Nueva', vintage: 'Vintage / segunda mano' } as const;
+export const collections = { nueva: 'Nueva', vintage: 'Estilo vintage' } as const;
 export const categories = [
   'Chaquetas',
   'Camisas',
@@ -6,12 +6,7 @@ export const categories = [
   'Punto',
   'Pantalones',
   'Accesorios',
-] as const;
-
-export const gender = [
-  "Hombre",
-  "Mujer",
-  "Mixto"
+  'Calzado',
 ] as const;
 
 export const conditions = [
@@ -23,7 +18,15 @@ export const conditions = [
 
 export type ProductImage = { id: string; url: string; alt: string; position: number };
 export type Variant = { size: string; stock: number };
+export const genders = { MALE: 'Hombre', FEMALE: 'Mujer', MIX: 'Mixto / unisex' } as const;
+export const saleConditions = {
+  NEW: 'Nuevo',
+  USED: 'Segunda mano',
+  UNREVIEWED: 'Pendiente de clasificar',
+} as const;
 export type Product = {
+  gender: keyof typeof genders;
+  saleCondition: keyof typeof saleConditions;
   id: string;
   name: string;
   slug: string;
@@ -39,6 +42,7 @@ export type Product = {
   images: ProductImage[];
 };
 export type Filters = {
+  gender?: string;
   q?: string;
   collection?: string;
   category?: string;
