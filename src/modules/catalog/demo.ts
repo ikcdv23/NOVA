@@ -110,6 +110,8 @@ export const demoProducts: Product[] = rows.map((r, i) => ({
   slug: r[0],
   name: r[1],
   collection: r[2],
+  gender: 'MIX',
+  saleCondition: r[7] === 'Nueva con etiquetas' ? 'NEW' : 'USED',
   category: r[3],
   priceCents: r[4],
   variants: [{ size: r[5], stock: r[6] }, ...(i === 1 ? [{ size: 'L', stock: 3 }] : [])],

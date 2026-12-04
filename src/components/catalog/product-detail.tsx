@@ -84,7 +84,8 @@ export function ProductDetail({ product: p }: { product: Product }) {
           Ver mi selección →
         </Link>
         <p className="small muted">
-          La disponibilidad se confirma por WhatsApp. Añadir al carrito no reserva la prenda.
+          Añadir al carrito no reserva el producto. La disponibilidad se comprueba al crear el
+          pedido.
         </p>
         <dl className="specs">
           <div>

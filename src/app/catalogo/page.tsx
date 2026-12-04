@@ -3,6 +3,7 @@ import { getPublicProducts } from '@/modules/catalog/service/catalog-service';
 import { ProductCard } from '@/components/catalog/product-card';
 import type { Filters } from '@/modules/catalog/types';
 import { CatalogFilters } from '@/components/catalog/catalog-filters';
+import { secondHandEnabled } from '@/modules/settings/service';
 import { Reveal } from '@/components/reveal';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'La colección' };
@@ -21,7 +22,7 @@ export default async function Catalog({
     <div className="page-wrap">
       <div className="page-intro">
         <h1>La colección</h1>
-        <p>Ropa nueva y vintage. Encuentra la tuya.</p>
+        <p>Ropa y calzado para hombre y mujer. Encuentra tu talla.</p>
         <nav className="catalog-categories" aria-label="Colecciones">
           <Link href="/catalogo" aria-current={!filters.collection ? 'page' : undefined}>
             Todo
@@ -40,7 +41,7 @@ export default async function Catalog({
           </Link>
         </nav>
       </div>
-      <CatalogFilters filters={filters} sizes={sizes} />
+      <CatalogFilters filters={filters} sizes={sizes} usedEnabled={await secondHandEnabled()} />
       <div className="results-count" aria-live="polite">
         {products.length} {products.length === 1 ? 'prenda' : 'prendas'}
       </div>

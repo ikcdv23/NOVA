@@ -11,7 +11,7 @@ const collections = [
   },
   {
     name: 'Vintage',
-    description: 'Prendas con una vida por delante.',
+    description: 'Cortes y detalles de inspiración vintage.',
     href: '/catalogo?collection=vintage',
     image: '/images/bomber.png',
     alt: 'Chaqueta de piel marrón de la selección vintage',

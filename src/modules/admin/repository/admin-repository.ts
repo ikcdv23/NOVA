@@ -29,8 +29,12 @@ export async function saveProduct(
   slug: string,
   editing: boolean,
 ) {
+  if (editing && (await tx.reservation.count({ where: { productId: id, status: 'ACTIVE' } })))
+    throw new Error('RESERVED');
   const data = {
     name: product.name,
+    gender: product.gender,
+    saleCondition: product.saleCondition,
     slug,
     collection: product.collection,
     category: product.category,
@@ -68,6 +72,8 @@ export async function setVisibility(tx: Transaction, id: string, published: bool
 }
 
 export async function deleteProduct(tx: Transaction, id: string) {
+  if (await tx.reservation.count({ where: { productId: id, status: 'ACTIVE' } }))
+    throw new Error('RESERVED');
   const images = await tx.image.findMany({
     where: { productId: id, objectKey: { not: null } },
     select: { objectKey: true },

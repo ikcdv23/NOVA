@@ -5,8 +5,8 @@ try {
   await transaction(async (c) => {
     for (const p of demoProducts) {
       const result = await c.query(
-        `INSERT INTO products(id,name,slug,collection,category,price_cents,description,condition,measurements,published,featured)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) ON CONFLICT DO NOTHING RETURNING id`,
+        `INSERT INTO products(id,name,slug,collection,category,price_cents,description,condition,measurements,published,featured,gender,sale_condition)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) ON CONFLICT DO NOTHING RETURNING id`,
         [
           p.id,
           p.name,
@@ -19,6 +19,8 @@ try {
           p.measurements,
           p.published,
           p.featured,
+          p.gender,
+          p.saleCondition,
         ],
       );
       if (!result.rowCount) continue;

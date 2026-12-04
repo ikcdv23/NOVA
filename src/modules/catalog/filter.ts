@@ -6,6 +6,7 @@ export function filterProducts(products: Product[], f: Filters) {
   const result = products.filter(
     (p) =>
       p.published &&
+      (!f.gender || p.gender === f.gender || (f.gender !== 'MIX' && p.gender === 'MIX')) &&
       (!q || p.name.toLocaleLowerCase('es').includes(q)) &&
       (!f.collection || p.collection === f.collection) &&
       (!f.category || p.category === f.category) &&

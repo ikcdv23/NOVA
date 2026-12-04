@@ -547,3 +547,182 @@
     grid-column: 2;
   }
 }
+
+/* Pedido: columna de lectura de 760 px; importes alineados a la derecha. */
+.order-detail {
+  max-width: 760px;
+}
+.order-state {
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+.order-lines,
+.order-list {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0;
+}
+.order-lines li {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line, #ddd);
+}
+.order-lines small {
+  display: block;
+  font-size: 0.85rem;
+  margin-top: 6px;
+}
+.order-totals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 20px 0;
+  font-variant-numeric: tabular-nums;
+}
+.order-totals dd {
+  text-align: right;
+  margin: 0;
+}
+.order-list li {
+  border-bottom: 1px solid var(--line, #ddd);
+}
+.order-list a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  padding: 22px 0;
+}
+.order-list a > :last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.checkout-form fieldset {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 20px 0;
+  min-width: 0;
+}
+.checkout-form label {
+  display: grid;
+  gap: 6px;
+}
+.checkout-form legend {
+  font-weight: 600;
+  padding-bottom: 12px;
+}
+.checkout-form input,
+.checkout-form select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #999;
+  background: white;
+  color: #141414;
+}
+.checkout-form h2 {
+  font-size: 1.25rem;
+}
+.test-payment {
+  border-top: 2px solid currentColor;
+  padding: 24px 0;
+  margin: 28px 0;
+}
+.test-payment .row-actions {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .order-list a {
+    align-items: start;
+    flex-direction: column;
+  }
+  .order-list a > :last-child {
+    margin-left: 0;
+  }
+}
+
+.order-page {
+  max-width: 900px;
+  margin-inline: auto;
+}
+.order-page h1,
+.order-detail h1 {
+  font-size: clamp(24px, 3vw, 36px);
+  margin: 20px 0 12px;
+}
+.order-page h2,
+.order-detail h2 {
+  font-size: 24px;
+  margin: 32px 0 12px;
+}
+.order-page p,
+.order-detail p {
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.order-page address,
+.order-detail address {
+  font-style: normal;
+}
+.order-page .order-id {
+  font-size: 14px;
+  color: var(--muted);
+}
+.order-lines li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.order-detail .form-section {
+  display: block;
+  padding: 24px 0;
+  border-top: 1px solid var(--line, #ddd);
+}
+.order-detail .form-section > :not(header) {
+  padding: 0;
+}
+.order-detail fieldset {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.order-detail details {
+  margin-top: 20px;
+}
+.order-detail summary {
+  cursor: pointer;
+}
+.cart-summary > .text-link {
+  display: block;
+  width: fit-content;
+  margin-top: 16px;
+}
+@media (max-width: 767px) {
+  .admin-bar .admin-sections {
+    flex-wrap: wrap;
+    justify-content: start;
+    gap: 12px 18px;
+  }
+  .admin-sections a {
+    white-space: nowrap;
+  }
+  .header-account {
+    display: none;
+  }
+  .order-detail,
+  .order-page {
+    overflow-wrap: anywhere;
+  }
+}
+
+.admin-wrap > .order-detail {
+  margin-inline: auto;
+}
+@media (max-width: 767px) {
+  .order-detail h1 {
+    font-size: 24px;
+  }
+}
