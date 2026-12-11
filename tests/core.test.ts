@@ -5,6 +5,7 @@ import { filterProducts } from '../src/modules/catalog/filter';
 import { calculateCart, cartSchema, quoteCart } from '../src/modules/cart/logic';
 import { productSchema, slugifyProductName } from '../src/modules/admin/validation';
 import { hashPassword, verifyPassword } from '../src/modules/auth/password';
+import { store } from '../src/config/store';
 test('catalog combines collection, size, price, category, condition and availability', () => {
   const found = filterProducts(demoProducts, {
     q: 'oxford',
@@ -46,7 +47,7 @@ test('WhatsApp quotes authoritative prices, totals and confirmation without stoc
   assert.match(result.message, /Talla: M · Cantidad: 2/);
   assert.match(result.message, /disponibilidad/);
   assert.match(result.message, /no reserva/);
-  assert.ok(result.url.startsWith('https://wa.me/34695056234?text='));
+  assert.ok(result.url.startsWith(`https://wa.me/${store.whatsapp}?text=`));
   assert.equal(new URL(result.url).searchParams.get('text'), result.message);
   assert.equal(JSON.stringify(p), before);
   assert.equal(
