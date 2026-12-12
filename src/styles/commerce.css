@@ -626,6 +626,55 @@
 .checkout-form h2 {
   font-size: 1.25rem;
 }
+.purchase-page {
+  padding-bottom: 80px;
+}
+.purchase-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  gap: 48px;
+  align-items: start;
+}
+.purchase-section {
+  border-top: 1px solid var(--line, #ddd);
+  padding: 24px 0;
+}
+.purchase-section h2 {
+  margin: 0 0 16px;
+}
+.purchase-address {
+  display: flex !important;
+  align-items: start;
+  gap: 14px !important;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line, #ddd);
+  cursor: pointer;
+}
+.purchase-address input {
+  width: auto;
+  margin-top: 5px;
+}
+.purchase-item {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr) auto;
+  gap: 16px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line, #ddd);
+}
+.purchase-item img {
+  width: 80px;
+  height: 100px;
+  object-fit: cover;
+}
+.purchase-item p {
+  margin: 6px 0;
+}
+@media (max-width: 720px) {
+  .purchase-layout {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
 .test-payment {
   border-top: 2px solid currentColor;
   padding: 24px 0;

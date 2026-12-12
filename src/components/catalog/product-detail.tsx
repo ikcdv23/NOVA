@@ -6,10 +6,13 @@ import { useCart } from '@/modules/cart/provider';
 import { money } from '@/config/store';
 import { collections, type Product } from '@/modules/catalog/types';
 export function ProductDetail({ product: p }: { product: Product }) {
+  // La página del producto entrega sus fotos, tallas y existencias en la propiedad product.
   const [photo, setPhoto] = useState(0),
     [size, setSize] = useState(
       p.variants.find((v) => v.stock > 0)?.size ?? p.variants[0]?.size ?? '',
     );
+  // provider.tsx ofrece add para guardar la talla elegida en el carrito del navegador.
+  // ready evita modificar el carrito antes de recuperar una selección guardada.
   const { add, ready } = useCart();
   const variant = p.variants.find((v) => v.size === size),
     image = p.images[photo];
@@ -73,6 +76,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
             ? `${variant.stock} ${variant.stock === 1 ? 'unidad disponible' : 'unidades disponibles'} en esta talla`
             : 'Sin unidades disponibles en esta talla'}
         </p>
+        {/* Enviamos identificador, talla y stock al carrito; todavía no se crea un pedido. */}
         <button
           className="button full"
           disabled={!ready || !variant?.stock}

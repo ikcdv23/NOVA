@@ -40,6 +40,7 @@ export async function reserveOrder(
         tx,
         cart.map((i) => i.productId),
       );
+      // El servidor vuelve a obtener tarifas y productos: no toma los precios del navegador.
       const rates = await tx.shippingRate.findMany({ where: { approved: true } });
       const details = validateCheckoutDetails(
         { ...(input as object), email: customer.email },
@@ -56,6 +57,7 @@ export async function reserveOrder(
       )
         throw new Error('El importe ha cambiado. Calcula el total de nuevo antes de continuar.');
       const { email, name, ...address } = details.data;
+      // Pedido, líneas y reservas se guardan juntos en la misma transacción.
       return tx.order.create({
         data: {
           id: randomUUID(),

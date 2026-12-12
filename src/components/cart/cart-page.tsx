@@ -4,16 +4,12 @@ import Link from 'next/link';
 import { useCart } from '@/modules/cart/provider';
 import { money } from '@/config/store';
 import type { Product } from '@/modules/catalog/types';
-import { ShippingPreview, type CheckoutOptions } from './shipping-preview';
-export function CartPage({
-  products,
-  checkoutOptions,
-}: {
-  products: Product[];
-  checkoutOptions: CheckoutOptions;
-}) {
+export function CartPage({ products }: { products: Product[] }) {
+  // provider.tsx aporta la selección compartida y las funciones para modificarla.
   const { items, ready, update, remove } = useCart();
+  // La página del carrito aporta los productos; el provider solo guarda identificador, talla y cantidad.
   const rows = items.map((i) => ({ item: i, p: products.find((p) => p.id === i.productId) }));
+  // Este total es informativo: el servidor tendrá que recalcularlo antes de cobrar.
   const total = rows.reduce((sum, { item, p }) => sum + (p?.priceCents ?? 0) * item.quantity, 0);
   if (!ready) return <p role="status">Cargando tu selección…</p>;
   if (!items.length)
@@ -79,7 +75,10 @@ export function CartPage({
           <span>Total de prendas</span>
           <strong>{money(total)}</strong>
         </div>
-        <ShippingPreview {...checkoutOptions} />
+        {/* La página /compra comprueba la cuenta y prepara el resumen. */}
+        <Link className="button full" href="/compra">
+          Continuar con la compra
+        </Link>
         <Link className="text-link" href="/cuenta">
           Mis pedidos →
         </Link>

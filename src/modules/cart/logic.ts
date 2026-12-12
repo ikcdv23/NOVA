@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { money, store } from '@/config/store';
 import type { Product } from '@/modules/catalog/types';
 
+// El carrito guarda referencias a prendas, no sus precios ni sus datos completos.
 export const cartSchema = z
   .array(
     z.object({
@@ -17,6 +18,7 @@ export type CartItem = z.infer<typeof cartSchema>[number];
 // Calcula con los productos obtenidos en el servidor, nunca con precios del navegador.
 export function calculateCart(items: CartItem[], products: Product[]) {
   const validatedItems = cartSchema.parse(items);
+  // Unimos filas repetidas de la misma prenda y talla antes de comprobar el stock.
   const merged = new Map<string, CartItem>();
   for (const item of validatedItems) {
     const key = `${item.productId}:${item.size}`;
@@ -25,6 +27,7 @@ export function calculateCart(items: CartItem[], products: Product[]) {
   if (!merged.size) throw new Error('Tu selección está vacía.');
   const lines = [...merged.values()].map((item) => {
     if (item.quantity > 99) throw new Error('Máximo 99 unidades por talla.');
+    // El producto debe existir en la lista recibida del servidor y estar publicado.
     const product = products.find((p) => p.id === item.productId && p.published);
     const variant = product?.variants.find((v) => v.size === item.size);
     if (!product || !variant)

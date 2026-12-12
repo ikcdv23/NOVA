@@ -26,7 +26,8 @@ export function CustomerForm({
         if (result.error)
           setMessage('No se ha podido iniciar sesión. Revisa tus datos y confirma tu correo.');
         else {
-          router.push('/cuenta');
+          const next = new URLSearchParams(window.location.search).get('next');
+          router.push(next === '/compra' ? next : '/cuenta');
           router.refresh();
         }
       } else if (mode === 'register') {
