@@ -1,11 +1,19 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import {getCustomer, getCustomerAddress} from '@/modules/customer/repository/customers-repository';
+import {
+  getCustomer,
+  getCustomerAddress,
+} from '@/modules/customer/repository/customers-repository';
 import { calculateCart, cartSchema, type CartItem } from '@/modules/cart/logic';
-import { findPublishedProducts } from '@/modules/catalog/repository/catalog-repository';
-// import { prisma } from '@/lib/prisma';
+import {
+  findPublishedProducts,
+  lockProducts,
+} from '@/modules/catalog/repository/catalog-repository';
 import { z } from 'zod';
-import { createOrder } from '../repository/order-repository';
+import { createOrder, withOrderTransaction } from '../repository/order-repository';
+
+// El catálogo y la cuenta llaman a esta operación antes de mostrar disponibilidad y pedidos.
+export { expireReservations } from '../repository/order-repository';
 
 export type StartOrderInput = {
   customerId: string;
@@ -21,20 +29,18 @@ export async function startOrder(customerId: string, addressId: string, items: C
   const parsed = cartSchema.safeParse(items);
   if (!parsed.success || parsed.data.length === 0) throw new Error('Revisa tu selección.');
 
+  return withOrderTransaction(async (tx) => {
+    // Los repositorios consultan el cliente y su dirección en la misma transacción.
+    const customer = await getCustomer(customerId, tx);
+    if (!customer?.emailVerified) throw new Error('Confirma tu correo para continuar.');
 
-    // Comprobamos la identidad y que la dirección elegida pertenece al comprador.
-    const customer = await getCustomer(customerId);
-    if (!customer) throw new Error('Confirma tu correo para continuar.');
-    
-    const address = await getCustomerAddress(customerId, addressId);
+    const address = await getCustomerAddress(customerId, addressId, tx);
     if (!address || address.country !== 'ES') throw new Error('Dirección de envío no disponible.');
 
     // Bloqueamos las prendas en orden estable antes de calcular el stock disponible.
-    
-    const productIds = [...new Set(parsed.data.map((item) => item.productId))].sort();
-    for (const id of productIds) {
-      await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid FOR UPDATE`;
-    }
+
+    const productIds = parsed.data.map((item) => item.productId);
+    await lockProducts(productIds, tx);
 
     const cart = calculateCart(parsed.data, await findPublishedProducts(tx));
     const quantity = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
@@ -77,6 +83,7 @@ export async function startOrder(customerId: string, addressId: string, items: C
       },
       tx,
     );
+  });
 }
 
 export async function confirmPaidOrder(_checkoutSessionId: string): Promise<void> {
