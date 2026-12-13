@@ -1,26 +1,12 @@
-import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { z } from 'zod';
 
-export const metadata = {
-  title: 'Estado de tu compra',
-  robots: { index: false, follow: false },
-};
-
-export default function PurchaseConfirmationPage() {
-  return (
-    <div className="page-wrap empty-state">
-      <h1>Gracias por tu compra</h1>
-      <p>
-        Puedes consultar el estado de tu pedido en tu cuenta. El pago se confirmará cuando la tienda
-        reciba la confirmación de la pasarela.
-      </p>
-      <Link className="button" href="/cuenta">
-        Ver mis pedidos
-      </Link>
-      <p>
-        <Link className="text-link" href="/catalogo">
-          Seguir explorando →
-        </Link>
-      </p>
-    </div>
-  );
+export default async function PurchaseConfirmationPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ pedido?: string }>;
+}) {
+  // El detalle exige sesión, comprueba el propietario y muestra el estado guardado por el webhook.
+  const id = (await searchParams).pedido;
+  redirect(z.uuid().safeParse(id).success ? '/cuenta/pedidos/' + id : '/cuenta');
 }

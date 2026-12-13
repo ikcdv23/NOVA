@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/modules/auth/session';
-import { prisma } from '@/lib/prisma';
+import { listOrders } from '@/modules/orders/service/order-service';
 import { orderStatusLabels } from '@/modules/orders/status';
 import { money } from '@/config/store';
 import type { OrderStatus } from '@/generated/prisma-client/enums';
@@ -16,16 +16,11 @@ export default async function Orders({
     query.status && Object.hasOwn(orderStatusLabels, query.status)
       ? (query.status as OrderStatus)
       : undefined;
-  const orders = await prisma.order.findMany({
-    where: { ...(status ? { status } : {}) },
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-    skip: (page - 1) * 50,
-    take: 51,
-  });
+  const orders = await listOrders(page, status);
   return (
     <section>
       <h1>Pedidos</h1>
-      <p>Abre un pedido para preparar las prendas y registrar su seguimiento.</p>
+      <p>Consulta las prendas, el pago y los datos de entrega.</p>
       <form className="filter-row" action="/admin/pedidos">
         <label>
           Estado

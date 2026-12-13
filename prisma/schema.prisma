@@ -206,6 +206,7 @@ model Order {
   refundReference String?             @unique @map("refund_reference")
   refundedAt      DateTime?           @map("refunded_at")
   restockedAt     DateTime?           @map("restocked_at")
+  stripeSessionId String?             @unique @map("stripe_session_id")
   checkoutKey     String?             @unique @map("checkout_key")
   shippingZone    String?             @map("shipping_zone")
   expiresAt       DateTime?           @map("expires_at")

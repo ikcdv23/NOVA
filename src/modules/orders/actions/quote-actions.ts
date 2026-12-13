@@ -1,4 +1,4 @@
-'use server';
+import 'server-only';
 import { prisma } from '@/lib/prisma';
 import { isDemo } from '@/lib/db';
 import { findPublishedProducts } from '@/modules/catalog/repository/catalog-repository';

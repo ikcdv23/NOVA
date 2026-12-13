@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { StoreImage } from '@/components/store-image';
+import { checkoutAttempt, forgetAttempt } from '@/modules/cart/checkout-attempt';
+import { shippingForSpain } from '@/modules/cart/logic';
 import { money } from '@/config/store';
 import { useCart } from '@/modules/cart/provider';
-import { saveAddress } from '@/modules/customer/address-actions';
+import { saveAddress } from '@/modules/customer/actions/address-actions';
 import type { Product } from '@/modules/catalog/types';
 
 type Address = {
@@ -17,9 +19,11 @@ type Address = {
   country: string;
 };
 export function PurchaseSummary({
+  customerId,
   products,
   addresses: initial,
 }: {
+  customerId: string;
   products: Product[];
   addresses: Address[];
 }) {
@@ -27,12 +31,13 @@ export function PurchaseSummary({
   const { items, ready } = useCart();
 
   // Las direcciones iniciales llegan desde app/compra/page.tsx, consultadas en el servidor.
-  // selected guarda el identificador de la dirección elegida; aún no se envía al pago.
+  // selected guarda el identificador de la dirección elegida que se envía al servicio de compra.
   const [addresses, setAddresses] = useState(initial);
   const [selected, setSelected] = useState(initial[0]?.id ?? '');
   const [adding, setAdding] = useState(initial.length === 0);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [paying, setPaying] = useState(false);
   const [paymentError, setPaymentError] = useState('');
 
   // Cruzamos los identificadores del carrito con los productos recibidos de la página.
@@ -52,7 +57,7 @@ export function PurchaseSummary({
     (sum, { item, product }) => sum + (product?.priceCents ?? 0) * item.quantity,
     0,
   );
-  const shipping = items.reduce((sum, item) => sum + item.quantity, 0) >= 4 ? 0 : 399;
+  const shipping = shippingForSpain(items.reduce((sum, item) => sum + item.quantity, 0));
 
   // El formulario envía la dirección a address-actions.ts y selecciona la que devuelve.
   async function submitLocation(event: React.FormEvent<HTMLFormElement>) {
@@ -78,25 +83,31 @@ export function PurchaseSummary({
 
   // Envía la selección a app/api/checkout/route.ts para iniciar el pago.
   async function handlePay() {
+    if (paying) return;
+    setPaying(true);
     setPaymentError('');
     try {
-      // La ruta recibe los artículos; la dirección aún está pendiente de conectar.
+      // La clave sobrevive a una recarga si Stripe tarda en responder.
+      const attemptId = checkoutAttempt(customerId, selected, items);
       const res = await fetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({ items, addressId: selected, attemptId }),
       });
-      // la API de stripe  devuelve una sesion, la vamos a recoger para mostrar su url que es la pagina de pago.
+      // La API devuelve la URL del pago o del pedido si el intento ya se cerró.
       const data = await res.json();
       if (!res.ok || !data.url) {
+        if ([400, 401, 409].includes(res.status)) forgetAttempt(attemptId);
         setPaymentError(data.error ?? 'No se ha podido iniciar el pago.');
         return;
       }
-      
+
       // Stripe devuelve la página de pago alojada en su plataforma.
       window.location.assign(data.url);
     } catch {
-      setPaymentError('No se ha podido conectar con el pago de prueba.');
+      setPaymentError('No se ha podido conectar. Reintenta o consulta Mis pedidos.');
+    } finally {
+      setPaying(false);
     }
   }
 
@@ -234,8 +245,8 @@ export function PurchaseSummary({
               <strong>{unavailable ? '—' : money(total + shipping)}</strong>
             </dd>
           </dl>
-          <button className="button full" onClick={handlePay} disabled={!selected || unavailable}>
-            Continuar al pago
+          <button className="button full" onClick={handlePay} disabled={!selected || paying}>
+            {paying ? 'Abriendo el pago…' : 'Continuar al pago'}
           </button>
           {paymentError && <p role="alert">{paymentError}</p>}
         </aside>

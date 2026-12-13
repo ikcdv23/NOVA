@@ -4,7 +4,9 @@ const pool = new Pool({
   connectionString: 'postgresql://nova_qa:local_qa_only@127.0.0.1:55439/nova_qa',
 });
 test.afterAll(async () => pool.end());
-test('public filters, product sizes, persistent cart and server quote', async ({ page }) => {
+test('public filters, product sizes, persistent cart and verified checkout access', async ({
+  page,
+}) => {
   await page.goto('/catalogo?collection=nueva&size=L&category=Camisas&q=Oxford');
   await expect(page.locator('.product-card')).toHaveCount(2);
   await page.getByRole('heading', { name: 'Camisa Oxford', exact: true }).click();
@@ -20,15 +22,8 @@ test('public filters, product sizes, persistent cart and server quote', async ({
     '00000000-0000-4000-8000-000000000002',
     'M',
   ]);
-  await page.getByLabel('Correo electrónico', { exact: true }).fill('qa@example.test');
-  await page.getByLabel('Nombre completo').fill('Prueba local');
-  await page.getByLabel('Dirección', { exact: true }).fill('Calle de prueba 1');
-  await page.getByLabel('Localidad').fill('Madrid');
-  await page.getByLabel('Código postal').fill('28001');
-  await page.getByLabel('País', { exact: true }).selectOption('ES');
-  await page.getByRole('button', { name: 'Calcular envío y total' }).click();
-  await expect(page.locator('.order-totals')).toContainText('95,00');
-  await expect(page.getByRole('link', { name: 'Inicia sesión para continuar' })).toBeVisible();
+  await page.getByRole('link', { name: 'Continuar con la compra' }).click();
+  await expect(page).toHaveURL(/cuenta\/acceso/);
   const after = await pool.query('SELECT stock FROM variants WHERE product_id=$1 AND size=$2', [
     '00000000-0000-4000-8000-000000000002',
     'M',

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { subtractPurchased } from '../src/modules/cart/checkout-attempt';
+import { store } from '../src/config/store';
 import { demoProducts } from '../src/modules/catalog/demo';
 import { filterProducts } from '../src/modules/catalog/filter';
 import { calculateCart, cartSchema, quoteCart } from '../src/modules/cart/logic';
@@ -46,7 +48,7 @@ test('WhatsApp quotes authoritative prices, totals and confirmation without stoc
   assert.match(result.message, /Talla: M · Cantidad: 2/);
   assert.match(result.message, /disponibilidad/);
   assert.match(result.message, /no reserva/);
-  assert.ok(result.url.startsWith('https://wa.me/34695056234?text='));
+  assert.ok(result.url.startsWith('https://wa.me/' + store.whatsapp + '?text='));
   assert.equal(new URL(result.url).searchParams.get('text'), result.message);
   assert.equal(JSON.stringify(p), before);
   assert.equal(
@@ -117,4 +119,14 @@ test('password hashes are salted and reject incorrect passwords', async () => {
   assert.equal(await verifyPassword(password, a), true);
   assert.equal(await verifyPassword('wrong', a), false);
   assert.equal(await verifyPassword(password, 'malformed'), false);
+});
+
+test('una compra confirmada descuenta sus unidades y conserva las prendas añadidas después', () => {
+  const purchased = { productId: demoProducts[0].id, size: 'M', quantity: 2 };
+  const other = { productId: demoProducts[1].id, size: 'L', quantity: 1 };
+  assert.deepEqual(subtractPurchased([purchased, other], [purchased]), [other]);
+  assert.deepEqual(subtractPurchased([{ ...purchased, quantity: 3 }, other], [purchased]), [
+    { ...purchased, quantity: 1 },
+    other,
+  ]);
 });
