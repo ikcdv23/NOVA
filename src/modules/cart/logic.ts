@@ -16,6 +16,7 @@ export const cartSchema = z
 export type CartItem = z.infer<typeof cartSchema>[number];
 
 export function shippingForSpain(quantity: number) {
+  // Para menos de cuatro prendas añadimos 3,99 €. Desde cuatro el envío es gratis.
   return quantity >= 4 ? 0 : 399;
 }
 

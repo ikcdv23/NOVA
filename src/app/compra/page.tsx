@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { customerAuthConfigured, getCustomerAuth } from '@/modules/customer/auth';
-import { listCustomerAddresses } from '@/modules/customer/repository/customers-repository';
+import { listCustomerAddresses } from '@/modules/customer/service/address-service';
 import { getPublicProducts } from '@/modules/catalog/service/catalog-service';
 import { PurchaseSummary } from '@/components/cart/purchase-summary';
 

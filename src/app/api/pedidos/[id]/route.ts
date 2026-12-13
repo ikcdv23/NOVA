@@ -7,6 +7,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (!session?.user.emailVerified) return new Response(null, { status: 401 });
   const order = await getOrder((await params).id, session.user.id);
   if (!order) return new Response(null, { status: 404 });
+  // El proveedor del carrito usa estas cantidades para retirar las prendas cuando el pedido está pagado.
   return Response.json(
     {
       status: order.paymentStatus,

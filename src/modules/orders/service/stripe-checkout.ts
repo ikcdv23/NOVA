@@ -10,18 +10,12 @@ export class PaymentUnavailable extends Error {}
 
 export function paymentConfig() {
   const key = process.env.STRIPE_SECRET_KEY;
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const baseUrl = process.env.BETTER_AUTH_URL ?? '';
   const origin = URL.canParse(baseUrl) ? new URL(baseUrl) : null;
   const mode =
     process.env.STRIPE_MODE ?? (process.env.NODE_ENV === 'production' ? undefined : 'test');
   const live = mode === 'live';
-  if (
-    !origin ||
-    !['https:', 'http:'].includes(origin.protocol) ||
-    !secret?.startsWith('whsec_') ||
-    !key
-  ) {
+  if (!origin || !['https:', 'http:'].includes(origin.protocol) || !key) {
     throw new PaymentUnavailable('El pago no está configurado. Inténtalo más tarde.');
   }
   const validKey = live
@@ -31,10 +25,13 @@ export function paymentConfig() {
   if (!validKey || live !== production || (live && origin.protocol !== 'https:')) {
     throw new PaymentUnavailable('La configuración de pago no corresponde a este entorno.');
   }
+  // Para aceptar dinero real, la tienda debe poder verificar la confirmación de Stripe.
+  if (live && !process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')) {
+    throw new PaymentUnavailable('Falta configurar la confirmación de pagos en producción.');
+  }
   return {
     stripe: new Stripe(key, { timeout: 10000, maxNetworkRetries: 1 }),
     origin: origin.origin,
-    secret,
     live,
   };
 }
@@ -44,6 +41,7 @@ const detailPath = (orderId: string) => '/cuenta/pedidos/' + orderId;
 
 // Stripe recibe una copia del pedido ya reservado, con importes en céntimos.
 function sessionParams(order: Order, origin: string): Stripe.Checkout.SessionCreateParams {
+  // Convertimos cada línea del pedido al formato que espera Stripe.
   const lines: Stripe.Checkout.SessionCreateParams.LineItem[] = order.items.map((item) => ({
     price_data: {
       currency: 'eur',
@@ -65,10 +63,11 @@ function sessionParams(order: Order, origin: string): Stripe.Checkout.SessionCre
     mode: 'payment',
     allowed_payment_method_types: ['card'],
     line_items: lines,
-    customer_email: order.email,
+    customer_email: order.email, // Correo de la cuenta verificada, guardado al crear el pedido.
     client_reference_id: order.id,
     metadata: { application: 'nova', orderId: order.id },
     expires_at: Math.floor(order.expiresAt!.getTime() / 1000),
+    // Stripe devuelve aquí al comprador. El estado que verá procede del pedido guardado.
     success_url: origin + '/compra/confirmacion?pedido=' + order.id,
     cancel_url: origin + detailPath(order.id),
   };
@@ -81,6 +80,7 @@ export async function beginCheckout(
   attemptId: string,
 ) {
   const { stripe, origin } = paymentConfig();
+  // order-service.ts deja reservadas las tallas antes de enviar el importe a Stripe.
   const order = await startOrder(customerId, addressId, items, attemptId);
   if (order.status !== 'PENDING') return { url: detailPath(order.id) };
   return openSession(order, stripe, origin);
@@ -140,6 +140,7 @@ export async function applySession(
     // Una sesión huérfana que nunca se entregó puede expirar después de cancelar el pedido.
     if (!order.stripeSessionId && session.status === 'expired') return;
     if (order.stripeSessionId !== session.id) throw new Error('Sesión de pago sin vincular.');
+    // lockedOrder bloquea la fila. Si otro aviso ya cerró el pedido, aquí termina el reintento.
     if (order.status !== 'PENDING') return;
     if (
       session.mode !== 'payment' ||
@@ -174,6 +175,7 @@ export async function applySession(
 }
 
 export async function cancelOrder(id: string, customerId?: string) {
+  // Con una sesión abierta, primero pedimos a Stripe que la cierre para poder liberar las tallas.
   const order = customerId
     ? await orders.customerOrder(customerId, id)
     : await orders.findOrder(id);

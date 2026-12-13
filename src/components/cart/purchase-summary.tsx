@@ -7,7 +7,7 @@ import { checkoutAttempt, forgetAttempt } from '@/modules/cart/checkout-attempt'
 import { shippingForSpain } from '@/modules/cart/logic';
 import { money } from '@/config/store';
 import { useCart } from '@/modules/cart/provider';
-import { saveAddress } from '@/modules/customer/address-actions';
+import { saveAddress } from '@/modules/customer/actions/address-actions';
 import type { Product } from '@/modules/catalog/types';
 
 type Address = {

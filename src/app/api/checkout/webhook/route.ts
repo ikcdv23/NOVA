@@ -2,6 +2,9 @@ import type Stripe from 'stripe';
 import { applySession, paymentConfig } from '@/modules/orders/service/stripe-checkout';
 
 export async function POST(request: Request) {
+  // Stripe envía el aviso directamente a esta ruta. El secreto de firma identifica este destino.
+  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  if (!secret?.startsWith('whsec_')) return new Response('Webhook no configurado', { status: 503 });
   let config;
   try {
     config = paymentConfig();
@@ -13,7 +16,7 @@ export async function POST(request: Request) {
   let event: Stripe.Event;
   try {
     // Stripe firma los bytes originales. Convertirlos antes a JSON invalidaría la comprobación.
-    event = config.stripe.webhooks.constructEvent(await request.text(), signature, config.secret);
+    event = config.stripe.webhooks.constructEvent(await request.text(), signature, secret);
     if (event.livemode !== config.live) throw new Error('Entorno incorrecto');
   } catch {
     return new Response('Firma o entorno incorrectos', { status: 400 });
@@ -23,6 +26,7 @@ export async function POST(request: Request) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
       case 'checkout.session.expired':
+        // stripe-checkout.ts localiza el pedido y confirma o libera sus reservas según la sesión.
         await applySession(event.data.object);
         break;
       case 'checkout.session.async_payment_failed':
@@ -30,6 +34,7 @@ export async function POST(request: Request) {
         break;
     }
   } catch (error) {
+    // Si la actualización falla, el 503 permite que Stripe vuelva a entregar el aviso.
     console.error(
       'Webhook pendiente de reintento',
       event.id,

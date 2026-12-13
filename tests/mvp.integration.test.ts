@@ -10,16 +10,22 @@ test(
   async (t) => {
     process.env.DATABASE_URL = process.env.NOVA_TEST_DATABASE_URL;
     process.env.STRIPE_SECRET_KEY = 'sk_test_local';
-    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_local_qa';
+    delete process.env.STRIPE_WEBHOOK_SECRET;
     process.env.STRIPE_MODE = 'test';
     process.env.BETTER_AUTH_URL = 'http://localhost:3001';
     const { prisma } = await import('../src/lib/prisma');
     const { startOrder, getOrder } = await import('../src/modules/orders/service/order-service');
-    const { cancelOrder, openSession } =
+    const { cancelOrder, openSession, paymentConfig } =
       await import('../src/modules/orders/service/stripe-checkout');
     const { linkSession } = await import('../src/modules/orders/repository/order-repository');
     const { POST } = await import('../src/app/api/checkout/webhook/route');
-    const stripe = new Stripe('sk_test_local');
+    const { stripe } = paymentConfig();
+    assert.equal(
+      (await POST(new Request('http://localhost/api/checkout/webhook', { method: 'POST' }))).status,
+      503,
+    );
+    const { addDeliveryAddress, listCustomerAddresses, removeDeliveryAddress } =
+      await import('../src/modules/customer/service/address-service');
     const customerId = randomUUID(),
       productId = randomUUID();
     const items = [{ productId, size: 'M', quantity: 2 }];
@@ -76,15 +82,15 @@ test(
           emailVerified: true,
         },
       });
-      const address = await prisma.customerAddress.create({
-        data: {
-          customerId,
-          name: 'QA',
-          city: 'Madrid',
-          postalCode: '28001',
-          address: 'Dirección QA',
-        },
+      const address = await addDeliveryAddress(customerId, {
+        name: 'QA',
+        city: 'Madrid',
+        postalCode: '28001',
+        address: 'Dirección QA',
       });
+      assert.equal(address.country, 'ES');
+      assert.equal(await removeDeliveryAddress(randomUUID(), address.id), false);
+      assert.equal((await listCustomerAddresses(customerId))[0].id, address.id);
       await prisma.product.create({
         data: {
           id: productId,
@@ -137,6 +143,7 @@ test(
       assert.equal((await getOrder(order.id))?.stripeSessionId, session.id);
 
       const success = event(order, 'complete', 'paid');
+      process.env.STRIPE_WEBHOOK_SECRET = 'whsec_local_qa';
       assert.equal((await notify(success, 'whsec_wrong')).status, 400);
       // Un rechazo reintentable no convierte una sesión abierta en venta ni libera la reserva.
       assert.equal(

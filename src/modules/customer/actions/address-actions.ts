@@ -2,8 +2,8 @@
 
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
-import { prisma } from '@/lib/prisma';
-import { requireCustomer } from './session';
+import { addDeliveryAddress, removeDeliveryAddress } from '../service/address-service';
+import { requireCustomer } from '../session';
 
 // Datos que acepta el formulario de direcciones del resumen de compra.
 const addressSchema = z.object({
@@ -21,13 +21,11 @@ export async function saveAddress(input: unknown) {
   const customer = await requireCustomer();
   // La acción recibe el formulario de purchase-summary.tsx y comprueba sus campos.
   const parsed = addressSchema.safeParse(input);
-  
+
   if (!parsed.success) return { error: 'Revisa la dirección y el código postal de cinco cifras.' };
-  
-  // Guardamos la dirección para este cliente y la devolvemos al resumen.
-  const address = await prisma.customerAddress.create({
-    data: { ...parsed.data, country: 'ES', customerId: customer.id },
-  });
+
+  // address-service.ts guarda la dirección del cliente y la devuelve al resumen para seleccionarla.
+  const address = await addDeliveryAddress(customer.id, parsed.data);
 
   // La próxima lectura de /compra reflejará la dirección guardada.
   revalidatePath('/compra');
@@ -36,11 +34,9 @@ export async function saveAddress(input: unknown) {
 
 export async function deleteAddress(addressId: string) {
   const customer = await requireCustomer();
-  // Solo se puede borrar una dirección que pertenezca al cliente de la sesión.
-  const deleted = await prisma.customerAddress.deleteMany({
-    where: { id: addressId, customerId: customer.id },
-  });
-  if (deleted.count === 0) return { error: 'No se ha encontrado la dirección.' };
+  if (!z.uuid().safeParse(addressId).success) return { error: 'Dirección no válida.' };
+  const deleted = await removeDeliveryAddress(customer.id, addressId);
+  if (!deleted) return { error: 'No se ha encontrado la dirección.' };
   revalidatePath('/compra');
   return { success: true };
 }

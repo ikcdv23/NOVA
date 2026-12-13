@@ -67,6 +67,8 @@ export async function startOrder(
     const productIds = parsed.data.map((item) => item.productId);
     await lockProducts(productIds, tx);
 
+    // catalog-repository.ts consulta las prendas publicadas en la base de datos.
+    // calculateCart cruza esos datos con el carrito para comprobar precios y stock por talla.
     const products = await findPublishedProducts(tx, productIds);
     let cart;
     try {
@@ -74,6 +76,7 @@ export async function startOrder(
     } catch (error) {
       throw new OrderInputError(error instanceof Error ? error.message : 'Revisa tu selección.');
     }
+    // Sumamos las unidades de todas las tallas para calcular el envío.
     const quantity = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
     const shippingCents = shippingForSpain(quantity);
 

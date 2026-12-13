@@ -23,3 +23,12 @@ export async function listCustomerAddresses(customerId: string) {
     orderBy: { createdAt: 'desc' },
   });
 }
+
+export function createCustomerAddress(data: Prisma.CustomerAddressUncheckedCreateInput) {
+  return prisma.customerAddress.create({ data });
+}
+
+export function deleteCustomerAddress(customerId: string, addressId: string) {
+  // Solo se puede borrar una dirección que pertenezca al cliente de la sesión.
+  return prisma.customerAddress.deleteMany({ where: { id: addressId, customerId } });
+}

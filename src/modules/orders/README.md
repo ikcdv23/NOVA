@@ -10,7 +10,9 @@ El resumen envía el identificador de la dirección, las prendas con su talla y 
 
 ## Configuración
 
-- En desarrollo, `STRIPE_MODE=test`, una clave secreta de prueba y el secreto de firma del destino de pruebas. Para producción, `STRIPE_MODE=live`, claves del entorno real y `BETTER_AUTH_URL` con el origen HTTPS de la tienda.
+Para probar un pago aprobado en el Checkout de prueba, usa la tarjeta `4242 4242 4242 4242`, una fecha futura y un CVC de tres cifras. Introduce datos ficticios del comprador.
+
+- En desarrollo, Checkout puede abrirse con `STRIPE_MODE=test`, la clave de prueba y `BETTER_AUTH_URL`. Para confirmar mediante webhook, configura también `STRIPE_WEBHOOK_SECRET`. En producción se requieren `STRIPE_MODE=live`, las claves reales de API y firma y el origen HTTPS de la tienda.
 - Registrar el destino `/api/checkout/webhook` para `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded` y `checkout.session.async_payment_failed`. El secreto `whsec_…` pertenece a ese destino. Si se usa Stripe CLI en local, se usa el secreto que imprime el listener.
 - Aplicar la migración `20261213000000_order_stripe_session` antes de servir esta versión. Los pedidos anteriores admiten una sesión nula.
 - Si una entrega falla, Stripe recibe un error y puede reintentar. También se puede reenviar el evento desde Stripe. Reabrir un intento vinculado consulta a Stripe y reconcilia el estado usando el mismo servicio.
