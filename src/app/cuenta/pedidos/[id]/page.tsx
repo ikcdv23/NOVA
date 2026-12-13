@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
+import { OrderPaymentForm } from '@/components/orders/admin-order-form';
 import { requireCustomer } from '@/modules/customer/session';
-import { expireReservations } from '@/modules/orders/service/order-service';
+import { expireReservations, getOrder } from '@/modules/orders/service/order-service';
 import { OrderSummary } from '@/components/orders/order-summary';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi pedido', robots: { index: false, follow: false } };
@@ -12,10 +12,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   await expireReservations();
-  const order = await prisma.order.findFirst({
-    where: { id, customerId: customer.id },
-    include: { items: true },
-  });
+  const order = await getOrder(id, customer.id);
   if (!order) notFound();
   return (
     <div className="page-wrap order-page">
@@ -25,6 +22,7 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       <h1>Tu pedido</h1>
       <p className="order-id">{order.id}</p>
       <OrderSummary order={order} />
+      {order.status === 'PENDING' && <OrderPaymentForm id={id} customer />}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { customerAuthConfigured, getCustomerAuth } from '@/modules/customer/auth';
-import { prisma } from '@/lib/prisma';
+import { listCustomerAddresses } from '@/modules/customer/repository/customers-repository';
 import { getPublicProducts } from '@/modules/catalog/service/catalog-service';
 import { PurchaseSummary } from '@/components/cart/purchase-summary';
 
@@ -24,11 +24,8 @@ export default async function PurchasePage() {
   // La página consulta los productos y las direcciones del cliente en el servidor.
   const [products, addresses] = await Promise.all([
     getPublicProducts(),
-    prisma.customerAddress.findMany({
-      where: { customerId: session.user.id },
-      orderBy: { createdAt: 'desc' },
-    }),
+    listCustomerAddresses(session.user.id),
   ]);
   // El resumen combina estos datos con el carrito guardado en el navegador.
-  return <PurchaseSummary products={products} addresses={addresses} />;
+  return <PurchaseSummary customerId={session.user.id} products={products} addresses={addresses} />;
 }

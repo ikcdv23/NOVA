@@ -1,36 +1,41 @@
-import Stripe from 'stripe';
-import { NextResponse } from 'next/server';
+import type Stripe from 'stripe';
+import { applySession, paymentConfig } from '@/modules/orders/service/stripe-checkout';
 
 export async function POST(request: Request) {
-  const secretKey = process.env.STRIPE_SECRET_KEY;
-  const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-  // El secreto de firma identifica este destino; es diferente de la clave de API.
-  if (!secretKey || !webhookSecret) {
-    return NextResponse.json({ error: 'Falta configurar el webhook de Stripe.' }, { status: 503 });
+  let config;
+  try {
+    config = paymentConfig();
+  } catch {
+    return new Response('Webhook no configurado', { status: 503 });
   }
-
   const signature = request.headers.get('stripe-signature');
-  if (!signature) return NextResponse.json({ error: 'Falta la firma.' }, { status: 400 });
-
-  const stripe = new Stripe(secretKey);
+  if (!signature) return new Response('Falta la firma', { status: 400 });
   let event: Stripe.Event;
   try {
-    // Stripe verifica la firma sobre el cuerpo original, antes de convertirlo a JSON.
-    const body = await request.text();
-    event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
+    // Stripe firma los bytes originales. Convertirlos antes a JSON invalidaría la comprobación.
+    event = config.stripe.webhooks.constructEvent(await request.text(), signature, config.secret);
+    if (event.livemode !== config.live) throw new Error('Entorno incorrecto');
   } catch {
-    return NextResponse.json({ error: 'Firma del webhook no válida.' }, { status: 400 });
+    return new Response('Firma o entorno incorrectos', { status: 400 });
   }
-
-  // Este evento aún no actualiza pedidos: pedimos a Stripe que lo reintente.
-  if (
-    event.type === 'checkout.session.completed' ||
-    event.type === 'checkout.session.async_payment_succeeded'
-  ) {
-    console.error('Pago recibido; la confirmación de pedidos todavía no está conectada.');
-    return NextResponse.json({ error: 'Procesamiento del pedido pendiente.' }, { status: 503 });
+  try {
+    switch (event.type) {
+      case 'checkout.session.completed':
+      case 'checkout.session.async_payment_succeeded':
+      case 'checkout.session.expired':
+        await applySession(event.data.object);
+        break;
+      case 'checkout.session.async_payment_failed':
+        await applySession(event.data.object, 'FAILED');
+        break;
+    }
+  } catch (error) {
+    console.error(
+      'Webhook pendiente de reintento',
+      event.id,
+      error instanceof Error ? error.message : 'Error',
+    );
+    return new Response('Reintentar', { status: 503 });
   }
-
-  return NextResponse.json({ mensaje: 'Webhook recibido' });
+  return Response.json({ received: true });
 }

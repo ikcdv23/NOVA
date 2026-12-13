@@ -10,7 +10,8 @@ export const orderStatusLabels: Record<string, string> = {
 };
 export const paymentStatusLabels: Record<string, string> = {
   PENDING: 'Pendiente',
-  FAILED: 'Rechazado: puedes volver a intentarlo',
+  FAILED: 'Fallido',
+  REVIEW: 'En revisión',
   PAID: 'Pagado',
   CANCELED: 'Cancelado',
   EXPIRED: 'Caducado',

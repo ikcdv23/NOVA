@@ -6,6 +6,8 @@
  */
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
+import { pendingAttempts, attemptId, subtractPurchased } from './checkout-attempt';
 import { cartSchema, type CartItem } from './logic';
 
 type CartContextType = {
@@ -24,6 +26,7 @@ const CartContext = createContext<CartContextType | null>(null);
 const storageKey = 'nova-archive-cart-v1';
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState('');
@@ -45,6 +48,46 @@ export function CartProvider({ children }: { children: ReactNode }) {
         localStorage.setItem(storageKey, JSON.stringify(items));
       } catch {}
   }, [items, ready]);
+  // Un webhook no puede tocar localStorage. Al regresar, consultamos el estado del pedido propio.
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    let busy = false;
+    async function reconcile() {
+      if (busy || document.hidden) return;
+      busy = true;
+      try {
+        for (const key of pendingAttempts()) {
+          const id = attemptId(key);
+          const response = await fetch('/api/pedidos/' + id, { cache: 'no-store' });
+          if (!active || !response.ok) continue;
+          const order = await response.json();
+          if (!active || !localStorage.getItem(key)) continue;
+          if (order.status === 'PAID') {
+            localStorage.removeItem(key);
+            setItems((current) => subtractPurchased(current, order.items));
+            router.refresh();
+          } else if (['CANCELED', 'EXPIRED', 'FAILED'].includes(order.status)) {
+            localStorage.removeItem(key);
+            router.refresh();
+          }
+        }
+      } catch {
+        // Si se pierde la respuesta, la siguiente consulta conserva la cesta y vuelve a comprobar.
+      } finally {
+        busy = false;
+      }
+    }
+    void reconcile();
+    const timer = window.setInterval(reconcile, 10000);
+    window.addEventListener('focus', reconcile);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('focus', reconcile);
+    };
+  }, [ready, router]);
+
   // Los avisos de carrito se ocultan automáticamente.
   useEffect(() => {
     if (notice) {

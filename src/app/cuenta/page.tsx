@@ -3,8 +3,8 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCustomerAuth, customerAuthConfigured } from '@/modules/customer/auth';
 import { orderStatusLabels } from '@/modules/orders/status';
-import { expireReservations } from '@/modules/orders/service/order-service';
-import { prisma } from '@/lib/prisma';
+import { expireReservations, customerOrders } from '@/modules/orders/service/order-service';
+
 import { CustomerLogout } from '@/components/auth/customer-logout';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis pedidos', robots: { index: false, follow: false } };
@@ -18,11 +18,7 @@ export default async function Account() {
   const session = await getCustomerAuth().api.getSession({ headers: await headers() });
   if (!session) redirect('/cuenta/acceso');
   await expireReservations();
-  const orders = await prisma.order.findMany({
-    where: { customerId: session.user.id },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true, createdAt: true, status: true, totalCents: true, currency: true },
-  });
+  const orders = await customerOrders(session.user.id);
   return (
     <div className="page-wrap account-page">
       <h1>Mis pedidos</h1>

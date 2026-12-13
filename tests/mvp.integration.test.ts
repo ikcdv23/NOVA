@@ -1,266 +1,202 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
+import test from 'node:test';
 import { randomUUID } from 'node:crypto';
+import Stripe from 'stripe';
 
+// Solo utiliza la base de QA. Las notificaciones pasan por el POST real y la firma del SDK.
 test(
-  'MVP: última unidad, reintentos, histórico, correo recuperable y caducidad',
+  'checkout: reserva concurrente, timeout, pago firmado, duplicados y cancelación',
   { skip: !process.env.NOVA_TEST_DATABASE_URL },
-  async () => {
+  async (t) => {
     process.env.DATABASE_URL = process.env.NOVA_TEST_DATABASE_URL;
-    process.env.DEMO_MODE = 'false';
-    process.env.PAYMENT_MODE = 'simulation';
+    process.env.STRIPE_SECRET_KEY = 'sk_test_local';
+    process.env.STRIPE_WEBHOOK_SECRET = 'whsec_local_qa';
+    process.env.STRIPE_MODE = 'test';
     process.env.BETTER_AUTH_URL = 'http://localhost:3001';
     const { prisma } = await import('../src/lib/prisma');
-    const { reserveOrder, simulatePayment, expireReservations } =
-      await import('../src/modules/orders/service/order-service');
-    const { findPublishedProducts } =
-      await import('../src/modules/catalog/repository/catalog-repository');
-    const { recordFullRefund, restockReturnedOrder } =
-      await import('../src/modules/orders/service/refund-service');
-    const admin = await import('../src/modules/admin/repository/admin-repository');
-    const { deliverOrderNotifications } =
-      await import('../src/modules/orders/service/notification-service');
-    const productId = randomUUID(),
-      usedId = randomUUID(),
-      rateId = randomUUID();
-    const customers = [randomUUID(), randomUUID()];
-    const details = {
-      email: 'forged@example.test',
-      name: 'Comprador de prueba',
-      address: 'Calle de prueba 1',
-      city: 'Prueba',
-      postalCode: 'QA001',
-      country: 'QT',
-    };
-    const item = [{ productId, size: 'EU 39', quantity: 1 }];
-    const product = {
-      name: 'Calzado de prueba',
-      slug: `test-${productId}`,
-      collection: 'vintage' as const,
-      category: 'Calzado' as const,
-      gender: 'FEMALE' as const,
-      saleCondition: 'NEW' as const,
-      priceCents: 2500,
-      measurements: '25 cm',
-      description: 'Calzado para pruebas',
-      condition: 'Nueva con etiquetas' as const,
-      published: true,
-    };
-    const originalFetch = globalThis.fetch;
-    const oldEnv = process.env.NODE_ENV;
-    const previousSettings = await prisma.storeSettings.findUnique({ where: { id: 'store' } });
+    const { startOrder, getOrder } = await import('../src/modules/orders/service/order-service');
+    const { cancelOrder, openSession } =
+      await import('../src/modules/orders/service/stripe-checkout');
+    const { linkSession } = await import('../src/modules/orders/repository/order-repository');
+    const { POST } = await import('../src/app/api/checkout/webhook/route');
+    const stripe = new Stripe('sk_test_local');
+    const customerId = randomUUID(),
+      productId = randomUUID();
+    const items = [{ productId, size: 'M', quantity: 2 }];
+    const stock = async () =>
+      (
+        await prisma.variant.findUniqueOrThrow({
+          where: { productId_size: { productId, size: 'M' } },
+        })
+      ).stock;
+    type Order = Awaited<ReturnType<typeof startOrder>>;
+    function event(
+      order: Order,
+      status: string,
+      paymentStatus: string,
+      type = 'checkout.session.completed',
+    ) {
+      return {
+        id: 'evt_' + randomUUID(),
+        object: 'event',
+        type,
+        livemode: false,
+        data: {
+          object: {
+            id: 'cs_test_' + order.id,
+            object: 'checkout.session',
+            status,
+            payment_status: paymentStatus,
+            mode: 'payment',
+            metadata: { application: 'nova', orderId: order.id },
+            client_reference_id: order.id,
+            currency: 'eur',
+            amount_total: order.totalCents,
+          },
+        },
+      };
+    }
+    async function notify(message: ReturnType<typeof event>, secret = 'whsec_local_qa') {
+      const payload = JSON.stringify(message);
+      const signature = stripe.webhooks.generateTestHeaderString({ payload, secret });
+      return POST(
+        new Request('http://localhost/api/checkout/webhook', {
+          method: 'POST',
+          headers: { 'stripe-signature': signature },
+          body: payload,
+        }),
+      );
+    }
     try {
-      await prisma.storeSettings.upsert({
-        where: { id: 'store' },
-        create: { id: 'store', secondHandEnabled: false },
-        update: { secondHandEnabled: false },
-      });
-      for (const id of customers)
-        await prisma.customer.create({
-          data: { id, email: `${id}@example.test`, name: 'Prueba', emailVerified: true },
-        });
-      await prisma.product.create({
-        data: { id: productId, ...product, variants: { create: { size: 'EU 39', stock: 1 } } },
-      });
-      await prisma.product.create({
+      await prisma.customer.create({
         data: {
-          id: usedId,
-          ...product,
-          slug: `used-${usedId}`,
-          saleCondition: 'USED',
-          variants: { create: { size: 'S', stock: 1 } },
+          id: customerId,
+          name: 'QA',
+          email: customerId + '@example.test',
+          emailVerified: true,
         },
       });
-      await prisma.shippingRate.create({
+      const address = await prisma.customerAddress.create({
         data: {
-          id: rateId,
-          zone: 'Zona de pruebas',
-          country: 'QT',
-          postalPrefixes: [],
+          customerId,
+          name: 'QA',
+          city: 'Madrid',
+          postalCode: '28001',
+          address: 'Dirección QA',
+        },
+      });
+      await prisma.product.create({
+        data: {
+          id: productId,
+          slug: productId,
+          name: 'Prenda QA',
           priceCents: 500,
-          approved: true,
+          published: true,
+          collection: 'nueva',
+          category: 'Camisas',
+          saleCondition: 'NEW',
+          measurements: '',
+          description: '',
+          condition: '',
+          variants: { create: { size: 'M', stock: 2 } },
         },
       });
-      const requestKeys = customers.map(() => randomUUID());
-      const attempts = await Promise.allSettled(
-        customers.map((id, i) => reserveOrder(id, details, item, requestKeys[i], 3000)),
+      const reserve = (id: string = randomUUID()) => startOrder(customerId, address.id, items, id);
+      await assert.rejects(startOrder(randomUUID(), address.id, items, randomUUID()));
+      const results = await Promise.allSettled([reserve(), reserve()]);
+      const successes = results.filter((r) => r.status === 'fulfilled');
+      assert.equal(successes.length, 1);
+      const order = successes[0].value;
+      assert.equal(order.totalCents, 1399);
+      assert.equal((await reserve(order.id)).id, order.id);
+      assert.equal(await getOrder(order.id, randomUUID()), null);
+      assert.equal(await stock(), 2);
+
+      // Stripe ya creó la sesión cuando se pierde la primera respuesta HTTP.
+      const session = {
+        ...event(order, 'open', 'unpaid').data.object,
+        url: 'https://checkout.stripe.com/test',
+      };
+      let firstRequest: string | undefined;
+      t.mock.method(
+        stripe.checkout.sessions,
+        'create',
+        async (params: Stripe.Checkout.SessionCreateParams, options: Stripe.RequestOptions) => {
+          assert.equal(options.idempotencyKey, order.id);
+          assert.equal(params.line_items?.[0].quantity, 2);
+          if (!firstRequest) {
+            firstRequest = JSON.stringify(params);
+            throw new Error('timeout');
+          }
+          assert.equal(JSON.stringify(params), firstRequest);
+          return session;
+        },
       );
+      await assert.rejects(openSession(order, stripe, 'http://localhost'), /timeout/);
+      await openSession(await reserve(order.id), stripe, 'http://localhost');
+      assert.equal((await getOrder(order.id))?.stripeSessionId, session.id);
+
+      const success = event(order, 'complete', 'paid');
+      assert.equal((await notify(success, 'whsec_wrong')).status, 400);
+      // Un rechazo reintentable no convierte una sesión abierta en venta ni libera la reserva.
       assert.equal(
-        attempts.filter((r) => r.status === 'fulfilled').length,
+        (await notify(event(order, 'open', 'unpaid', 'payment_intent.payment_failed'))).status,
+        200,
+      );
+      assert.equal((await getOrder(order.id))?.paymentStatus, 'PENDING');
+      assert.equal(await stock(), 2);
+
+      const expiry = event(order, 'expired', 'unpaid', 'checkout.session.expired');
+      assert.equal((await notify(expiry)).status, 200);
+      assert.equal((await getOrder(order.id))?.status, 'EXPIRED');
+      const failed = await reserve();
+      await linkSession(failed.id, 'cs_test_' + failed.id);
+      await notify(event(failed, 'complete', 'unpaid', 'checkout.session.async_payment_failed'));
+      assert.equal((await getOrder(failed.id))?.paymentStatus, 'FAILED');
+      const canceled = await reserve();
+      await cancelOrder(canceled.id, customerId);
+      assert.equal((await getOrder(canceled.id))?.status, 'CANCELED');
+      const paid = await reserve();
+      await linkSession(paid.id, 'cs_test_' + paid.id);
+      const paidEvent = event(paid, 'complete', 'paid');
+      assert.deepEqual(
+        (await Promise.all([notify(paidEvent), notify(paidEvent)])).map((r) => r.status),
+        [200, 200],
+      );
+      await notify(event(paid, 'expired', 'unpaid', 'checkout.session.expired'));
+      assert.equal((await getOrder(paid.id))?.paymentStatus, 'PAID');
+      assert.equal(await stock(), 0);
+      assert.equal(
+        await prisma.reservation.count({ where: { orderId: paid.id, status: 'COMMITTED' } }),
         1,
-        'Solo se reserva una última unidad',
       );
-      const winner = attempts.findIndex((r) => r.status === 'fulfilled');
-      const order = (
-        attempts[winner] as PromiseFulfilledResult<Awaited<ReturnType<typeof reserveOrder>>>
-      ).value;
-      assert.equal(
-        order.email,
-        `${customers[winner]}@example.test`,
-        'El correo viene de la cuenta',
-      );
-      assert.equal(
-        (await reserveOrder(customers[winner], details, item, requestKeys[winner], 3000)).id,
-        order.id,
-      );
-      assert.equal(
-        (await findPublishedProducts()).find((p) => p.id === productId)?.variants[0].stock,
-        0,
-      );
-      await assert.rejects(simulatePayment(customers[1 - winner], order.id, 'paid'), /encontrado/);
-      const expires = order.expiresAt?.getTime();
-      await simulatePayment(customers[winner], order.id, 'rejected');
-      assert.equal(
-        (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).expiresAt?.getTime(),
-        expires,
-      );
-      await assert.rejects(
-        prisma.$transaction((tx) =>
-          admin.saveProduct(
-            tx,
-            productId,
-            { ...product, price: 2500, featured: false, variants: [{ size: 'EU 39', stock: 1 }] },
-            product.slug,
-            true,
-          ),
-        ),
-        /RESERVED/,
-      );
-      await Promise.all([
-        simulatePayment(customers[winner], order.id, 'paid'),
-        simulatePayment(customers[winner], order.id, 'paid'),
-      ]);
-      assert.equal(
-        (
-          await prisma.variant.findUniqueOrThrow({
-            where: { productId_size: { productId, size: 'EU 39' } },
-          })
-        ).stock,
-        0,
-      );
-      assert.equal(await prisma.orderNotification.count({ where: { orderId: order.id } }), 1);
       await prisma.product.update({
         where: { id: productId },
-        data: { name: 'Nombre posterior', priceCents: 9900 },
+        data: { name: 'Nuevo nombre', priceCents: 1000 },
       });
-      await prisma.shippingRate.update({ where: { id: rateId }, data: { priceCents: 1200 } });
-      const saved = await prisma.order.findUniqueOrThrow({
-        where: { id: order.id },
-        include: { items: true },
+      assert.equal((await getOrder(paid.id))?.items[0].unitPriceCents, 500);
+      assert.equal((await getOrder(paid.id))?.items[0].productName, 'Prenda QA');
+      await prisma.variant.update({
+        where: { productId_size: { productId, size: 'M' } },
+        data: { stock: 5 },
       });
-      assert.equal(saved.items[0].productName, 'Calzado de prueba');
-      assert.equal(saved.items[0].unitPriceCents, 2500);
-      assert.equal(saved.shippingCents, 500);
-      process.env.RESEND_API_KEY = 'test';
-      process.env.EMAIL_FROM = 'test@example.test';
-      globalThis.fetch = async () => new Response('{}', { status: 503 });
-      await deliverOrderNotifications(order.id);
-      assert.equal(
-        (await prisma.orderNotification.findFirstOrThrow({ where: { orderId: order.id } })).status,
-        'FAILED',
-      );
-      assert.equal(
-        (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus,
-        'PAID',
-      );
-      let deliveries = 0;
-      globalThis.fetch = async (_input, init) => {
-        deliveries++;
-        assert.ok(JSON.parse(String(init?.body)).text.includes('Calzado de prueba'));
-        return new Response('{}', { status: 200 });
-      };
-      await deliverOrderNotifications(order.id);
-      await deliverOrderNotifications(order.id);
-      assert.equal(deliveries, 1, 'No se reenvía un aviso ya entregado');
-      const reference = `qa-refund-${order.id}`;
-      await Promise.all([
-        recordFullRefund(order.id, reference),
-        recordFullRefund(order.id, reference),
-      ]);
-      await Promise.all([restockReturnedOrder(order.id), restockReturnedOrder(order.id)]);
-      assert.equal(
-        (
-          await prisma.variant.findUniqueOrThrow({
-            where: { productId_size: { productId, size: 'EU 39' } },
-          })
-        ).stock,
-        1,
-        'Reponer se aplica solo una vez',
-      );
-      assert.equal(
-        (await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).paymentStatus,
-        'REFUNDED',
-      );
-      assert.equal(
-        (await findPublishedProducts()).some((p) => p.id === usedId),
-        false,
-      );
-      await assert.rejects(
-        reserveOrder(
-          customers[1 - winner],
-          details,
-          [{ productId: usedId, size: 'S', quantity: 1 }],
-          randomUUID(),
-          3700,
-        ),
-        /disponible/,
-      );
-      await prisma.storeSettings.update({
-        where: { id: 'store' },
-        data: { secondHandEnabled: true },
-      });
-      assert.equal(
-        (await findPublishedProducts()).some((p) => p.id === usedId),
-        true,
-      );
-      const second = await reserveOrder(
-        customers[1 - winner],
-        details,
-        [{ productId: usedId, size: 'S', quantity: 1 }],
+      const review = await startOrder(
+        customerId,
+        address.id,
+        [{ productId, size: 'M', quantity: 4 }],
         randomUUID(),
-        3700,
       );
-      await prisma.order.update({
-        where: { id: second.id },
-        data: { expiresAt: new Date(Date.now() - 1000) },
-      });
-      await Promise.allSettled([
-        expireReservations(),
-        simulatePayment(customers[1 - winner], second.id, 'paid'),
-      ]);
-      await expireReservations();
-      assert.equal(
-        (await prisma.order.findUniqueOrThrow({ where: { id: second.id } })).status,
-        'EXPIRED',
-      );
-      assert.equal(
-        (
-          await prisma.variant.findUniqueOrThrow({
-            where: { productId_size: { productId: usedId, size: 'S' } },
-          })
-        ).stock,
-        1,
-      );
-      (process.env as Record<string, string | undefined>).NODE_ENV = 'production';
-      await assert.rejects(
-        reserveOrder(customers[0], details, item, randomUUID(), 3000),
-        /disponibles/,
-      );
-      await assert.rejects(simulatePayment(customers[winner], order.id, 'paid'), /disponible/);
+      assert.equal(review.shippingCents, 0);
+      await linkSession(review.id, 'cs_test_' + review.id);
+      const wrongTotal = event(review, 'complete', 'paid');
+      wrongTotal.data.object.amount_total -= 1;
+      await notify(wrongTotal);
+      assert.equal((await getOrder(review.id))?.status, 'PAYMENT_REVIEW');
+      assert.equal(await stock(), 5);
     } finally {
-      globalThis.fetch = originalFetch;
-      if (oldEnv === undefined) delete (process.env as Record<string, string | undefined>).NODE_ENV;
-      else (process.env as Record<string, string | undefined>).NODE_ENV = oldEnv;
-      await prisma.order.deleteMany({ where: { customerId: { in: customers } } });
-      await prisma.customer.deleteMany({ where: { id: { in: customers } } });
-      await prisma.product.deleteMany({ where: { id: { in: [productId, usedId] } } });
-      await prisma.shippingRate.deleteMany({ where: { id: rateId } });
-      if (previousSettings)
-        await prisma.storeSettings.update({
-          where: { id: 'store' },
-          data: { secondHandEnabled: previousSettings.secondHandEnabled },
-        });
-      else await prisma.storeSettings.deleteMany({ where: { id: 'store' } });
+      await prisma.order.deleteMany({ where: { customerId } });
+      await prisma.customer.deleteMany({ where: { id: customerId } });
+      await prisma.product.deleteMany({ where: { id: productId } });
       await prisma.$disconnect();
     }
   },

@@ -51,7 +51,7 @@ Se utiliza Webpack de Next para evitar restricciones de enlaces de Turbopack en 
 2. El servicio `minio` usa [Silo](https://github.com/pgsty/silo), una continuación compatible de MinIO con una versión fija; la imagen original `minio/minio` ya no está disponible. Abre su consola en http://localhost:9001, usa las credenciales locales de `.env.example` y crea el bucket **nova-images**, privado. No uses esas credenciales en producción.
 3. En `.env`, cambia `DEMO_MODE=false`. Las otras variables de ejemplo conectan con estos servicios locales.
 4. Ejecuta `npm run db:migrate` sobre una base nueva o ya preparada para Prisma Migrate. Para una base existente con el historial antiguo, revisa primero [la transición](docs/PEDIDOS-PRISMA-PASO-A-PASO.md#6-cómo-trabajar-en-adelante).
-5. Opcional: `npm run db:seed`. Inserta ocho prendas sin sobrescribir las existentes. Sus imágenes de ejemplo se sirven desde `public/images`.
+5. Para pruebas de catálogo, `npm run db:seed` inserta ocho prendas en la base local aislada `nova_qa`.
 6. Crea tu administrador como se explica abajo y reinicia `npm run dev`.
 
 También puedes usar un PostgreSQL y un S3-compatible externos sin Docker. Configura sus conexiones en `.env`. El bucket debe existir antes de subir fotografías. El navegador obtiene las imágenes de S3 mediante URL firmada temporal; no necesita acceso de escritura ni credenciales.
@@ -178,6 +178,6 @@ Pruebas reproducibles en [docs/TESTING.md](docs/TESTING.md) y resultados de esta
 
 Incluido en la rama del MVP: catálogo de hombre/mujer/calzado, control de segunda mano, carrito, cuentas de compradores, reservas, pedidos, tarifas, seguimiento manual, correos con reintentos y registro de reembolsos totales.
 
-Pendiente para cobrar de verdad: pasarela bancaria identificada y probada, servicios configurados, tarifas y textos aprobados, pruebas de producción y aceptación del cliente. El simulador solo funciona en desarrollo.
+La configuración de Stripe, los eventos y las pruebas de pedidos se describen en [Compra de NOVA](src/modules/orders/README.md).
 
 No se incluyen integraciones mayoristas, etiquetas automáticas de transporte ni WhatsApp a compradores. El posible aviso al dueño sigue pendiente de acordar. [Lista completa de pendientes](docs/mvp/PENDIENTES.md).

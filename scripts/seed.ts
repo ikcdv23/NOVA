@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { db, transaction } from '../src/lib/db';
 import { demoProducts } from '../src/modules/catalog/demo';
+const target = new URL(process.env.DATABASE_URL ?? '');
+if (
+  process.env.NODE_ENV === 'production' ||
+  !['localhost', '127.0.0.1'].includes(target.hostname) ||
+  target.pathname !== '/nova_qa'
+) {
+  throw new Error('Las prendas de ejemplo requieren la base local nova_qa.');
+}
 try {
   await transaction(async (c) => {
     for (const p of demoProducts) {
