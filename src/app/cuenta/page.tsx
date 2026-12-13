@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCustomerAuth, customerAuthConfigured } from '@/modules/customer/auth';
 import { orderStatusLabels } from '@/modules/orders/status';
-import { expireReservations } from '@/modules/orders/service/checkout-service';
+import { expireReservations } from '@/modules/orders/service/order-service';
 import { prisma } from '@/lib/prisma';
 import { CustomerLogout } from '@/components/auth/customer-logout';
 export const dynamic = 'force-dynamic';

@@ -86,11 +86,13 @@ export function PurchaseSummary({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ items }),
       });
+      // la API de stripe  devuelve una sesion, la vamos a recoger para mostrar su url que es la pagina de pago.
       const data = await res.json();
       if (!res.ok || !data.url) {
         setPaymentError(data.error ?? 'No se ha podido iniciar el pago.');
         return;
       }
+      
       // Stripe devuelve la página de pago alojada en su plataforma.
       window.location.assign(data.url);
     } catch {

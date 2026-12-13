@@ -1,16 +1,86 @@
 import 'server-only';
+import { randomUUID } from 'node:crypto';
+import {getCustomer, getCustomerAddress} from '@/modules/customer/repository/customers-repository';
+import { calculateCart, cartSchema, type CartItem } from '@/modules/cart/logic';
+import { findPublishedProducts } from '@/modules/catalog/repository/catalog-repository';
+// import { prisma } from '@/lib/prisma';
 import { z } from 'zod';
-import { requireAdmin } from '@/modules/auth/session';
-import * as repository from '../repository/order-repository';
+import { createOrder } from '../repository/order-repository';
 
-// Las pantallas del panel consultan este servicio después de verificar la sesión.
-export async function listAdminOrders() {
-  await requireAdmin();
-  return repository.listOrders();
+export type StartOrderInput = {
+  customerId: string;
+  addressId: string;
+  items: CartItem[];
+};
+
+export async function startOrder(customerId: string, addressId: string, items: CartItem[]) {
+  // Comprobamos que el comprador y la dirección son válidos, y que hay artículos en el carrito.
+  if (!customerId || !z.uuid().safeParse(addressId).success) {
+    throw new Error('Falta una dirección de envío válida.');
+  }
+  const parsed = cartSchema.safeParse(items);
+  if (!parsed.success || parsed.data.length === 0) throw new Error('Revisa tu selección.');
+
+
+    // Comprobamos la identidad y que la dirección elegida pertenece al comprador.
+    const customer = await getCustomer(customerId);
+    if (!customer) throw new Error('Confirma tu correo para continuar.');
+    
+    const address = await getCustomerAddress(customerId, addressId);
+    if (!address || address.country !== 'ES') throw new Error('Dirección de envío no disponible.');
+
+    // Bloqueamos las prendas en orden estable antes de calcular el stock disponible.
+    
+    const productIds = [...new Set(parsed.data.map((item) => item.productId))].sort();
+    for (const id of productIds) {
+      await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid FOR UPDATE`;
+    }
+
+    const cart = calculateCart(parsed.data, await findPublishedProducts(tx));
+    const quantity = cart.lines.reduce((sum, line) => sum + line.quantity, 0);
+    const shippingCents = quantity >= 4 ? 0 : 399;
+
+    // Pedido, líneas y reservas se guardan juntos: si falla algo, se revierte todo.
+    return createOrder(
+      {
+        id: randomUUID(),
+        customer: { connect: { id: customerId } },
+        email: customer.email,
+        shippingName: address.name,
+        shippingAddress: {
+          address: address.address,
+          city: address.city,
+          postalCode: address.postalCode,
+          country: address.country,
+        },
+        shippingZone: 'España',
+        subtotalCents: cart.total,
+        shippingCents,
+        totalCents: cart.total + shippingCents,
+        items: {
+          create: cart.lines.map((line) => ({
+            id: randomUUID(),
+            product: { connect: { id: line.productId } },
+            productName: line.name,
+            size: line.size,
+            quantity: line.quantity,
+            unitPriceCents: line.priceCents,
+          })),
+        },
+        reservations: {
+          create: cart.lines.map((line) => ({
+            productId: line.productId,
+            size: line.size,
+            quantity: line.quantity,
+          })),
+        },
+      },
+      tx,
+    );
 }
 
-export async function getAdminOrder(id: string) {
-  await requireAdmin();
-  if (!z.uuid().safeParse(id).success) return null;
-  return repository.findOrder(id);
+export async function confirmPaidOrder(_checkoutSessionId: string): Promise<void> {
+  // El webhook verificará el pago antes de llamar a esta función.
+  // Buscar el pedido y confirmar el stock una sola vez.
+  throw new Error('La confirmación de pedidos todavía no está implementada.');
 }

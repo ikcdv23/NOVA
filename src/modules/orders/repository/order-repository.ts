@@ -6,7 +6,12 @@ import { prisma } from '@/lib/prisma';
 // El servicio debe calcular y validar los importes antes de llamar al repositorio.
 export function createOrder(data: Prisma.OrderCreateInput, tx?: Prisma.TransactionClient) {
   const client = tx ?? prisma;
-  return client.order.create({ data, include: { items: true } });
+
+  return client.order.create({
+    // El servicio entrega el pedido con sus líneas ya validadas y valoradas.
+    data,
+    include: { items: true },
+  });
 }
 
 export function findOrder(id: string, tx?: Prisma.TransactionClient) {
@@ -19,7 +24,14 @@ export function listOrders() {
   return prisma.order.findMany({
     orderBy: { createdAt: 'desc' },
     take: 50,
-    select: { id: true, createdAt: true, status: true, paymentStatus: true, totalCents: true, currency: true },
+    select: {
+      id: true,
+      createdAt: true,
+      status: true,
+      paymentStatus: true,
+      totalCents: true,
+      currency: true,
+    },
   });
 }
 

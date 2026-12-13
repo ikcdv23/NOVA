@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { customerAuthConfigured, getCustomerAuth } from '@/modules/customer/auth';
 import { cartSchema, calculateCart } from '@/modules/cart/logic';
 import { findPublishedProducts } from '@/modules/catalog/repository/catalog-repository';
+import { startOrder } from '@/modules/orders/service/order-service';
 
 /*
 Para simular un pago aprobado, introduce en la página de Stripe:
@@ -12,14 +13,11 @@ Para simular un pago aprobado, introduce en la página de Stripe:
 - Nombre y demás datos: puedes poner datos inventados.
 */
 
-
 // Endpoint API para lanzar checkout de Stripe
 export async function POST(request: Request) {
-
   // ====== Comprobación la configuración. =====
-  
+
   // Esta ruta solo funciona con Stripe de prueba.
-  // Todavía no crea pedidos ni reserva existencias.
   const secretKey = process.env.STRIPE_SECRET_KEY;
   const testKey = secretKey?.startsWith('sk_test_') || secretKey?.startsWith('rk_test_');
   if (process.env.NODE_ENV === 'production' || !secretKey || !testKey) {
@@ -39,13 +37,11 @@ export async function POST(request: Request) {
   if (!session?.user.emailVerified) {
     return NextResponse.json({ error: 'Inicia sesión para continuar.' }, { status: 401 });
   }
-// =================================
-
-
+  // =================================
 
   // 3. purchase-summary.tsx envía el carrito en el cuerpo de la petición.
   // Solo recibimos identificadores, tallas y cantidades; los precios se consultan después.
-    let body: unknown;
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
@@ -55,6 +51,7 @@ export async function POST(request: Request) {
   const items = cartSchema.safeParse(
     typeof body === 'object' && body !== null && 'items' in body ? body.items : undefined,
   );
+  
   if (!items.success || items.data.length === 0) {
     return NextResponse.json({ error: 'Revisa las prendas seleccionadas.' }, { status: 400 });
   }
@@ -71,7 +68,6 @@ export async function POST(request: Request) {
     if (!origin) throw new Error('Falta configurar la URL de la tienda.');
 
     // 5. Convertimos cada línea del carrito al formato que espera Stripe.
-    // unit_amount se expresa en céntimos: 4500 equivale a 45,00 €.
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = cart.lines.map((line) => ({
       price_data: {
         currency: 'eur',
@@ -80,16 +76,17 @@ export async function POST(request: Request) {
       },
       quantity: line.quantity,
     }));
-    if (quantity < 4) {// Para menos de cuatro prendas añadimos 3,99 €; desde cuatro el envío es gratis.
+    if (quantity < 4) {
+      // Para menos de cuatro prendas añadimos 3,99 €; desde cuatro el envío es gratis.
       lineItems.push({
         price_data: { currency: 'eur', product_data: { name: 'Envío a España' }, unit_amount: 399 },
         quantity: 1,
       });
     }
 
-    // 6. Stripe crea la página de pago y recibe las direcciones de regreso a la tienda.
+    //Pagina de
     // Llegar a success_url no confirma el pedido: falta implementar el webhook.
-    const checkout = await stripe.checkout.sessions.create({
+    const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'payment',
       line_items: lineItems,
       customer_email: session.user.email, // Usamos el correo de la sesión verificada para rellenarlo en Stripe.
@@ -98,8 +95,15 @@ export async function POST(request: Request) {
     });
 
     // Devolvemos la URL a handlePay, en purchase-summary.tsx, para abrir Stripe.
-    if (!checkout.url) throw new Error('Stripe no ha devuelto una URL de pago.');
-    return NextResponse.json({ url: checkout.url });
+    if (!checkoutSession.url) throw new Error('Stripe no ha devuelto una URL de pago.');
+
+    startOrder(session.user.id, session.user.addressId, cart.lines.map((line) => ({
+        productId: line.productId,
+        size: line.size,
+        quantity: line.quantity,
+      })));
+
+    return NextResponse.json({ url: checkoutSession.url });
   } catch (error) {
     // La terminal conserva el detalle; el navegador recibe un mensaje general.
     console.error('Error al preparar el checkout de prueba:', error);

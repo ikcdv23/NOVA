@@ -12,7 +12,7 @@ test(
     process.env.BETTER_AUTH_URL = 'http://localhost:3001';
     const { prisma } = await import('../src/lib/prisma');
     const { reserveOrder, simulatePayment, expireReservations } =
-      await import('../src/modules/orders/service/checkout-service');
+      await import('../src/modules/orders/service/order-service');
     const { findPublishedProducts } =
       await import('../src/modules/catalog/repository/catalog-repository');
     const { recordFullRefund, restockReturnedOrder } =

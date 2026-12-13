@@ -1,5 +1,5 @@
 import 'server-only';
-import { expireReservations } from '@/modules/orders/service/checkout-service';
+import { expireReservations } from '@/modules/orders/service/order-service';
 import { isDemo } from '@/lib/db';
 import { requireAdmin } from '@/modules/auth/session';
 import { demoProducts } from '../demo';
