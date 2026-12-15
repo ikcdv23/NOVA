@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { listShippingRates } from '@/modules/shipping/service';
 import { addRate, removeRate } from '@/modules/shipping/actions';
@@ -55,9 +56,7 @@ export default async function ShippingAdmin({
             <input type="checkbox" name="approved" /> Tarifa aprobada
           </label>
         </p>
-        <button className="button" type="submit">
-          Añadir tarifa
-        </button>
+        <Button type="submit">Añadir tarifa</Button>
       </form>
       <h2>Tarifas configuradas</h2>
       {rates.length === 0 ? (
@@ -98,15 +97,13 @@ export default async function ShippingAdmin({
                 <label>
                   <input type="checkbox" name="approved" defaultChecked={rate.approved} /> Aprobada
                 </label>{' '}
-                <button className="button" type="submit">
-                  Guardar cambios
-                </button>
+                <Button type="submit">Guardar cambios</Button>
               </form>
               <form action={removeRate}>
                 <input type="hidden" name="id" value={rate.id} />
-                <button className="text-button" type="submit">
+                <Button variant="text" type="submit">
                   Eliminar tarifa
-                </button>
+                </Button>
               </form>
             </li>
           ))}

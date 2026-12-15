@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
 import { useState } from 'react';
 import Link from 'next/link';
@@ -58,10 +59,11 @@ export function ProductDetail({ product: p }: { product: Product }) {
         </div>
         <p className="description">{p.description}</p>
         <fieldset className="sizes">
-          <legend>Talla</legend>
+          <legend>{p.category === 'Calzado' ? 'Talla europea' : 'Talla'}</legend>
           {p.variants.map((v) => (
             <button
-              key={v.size}
+              key={v.size.replace('.', ',')}
+              disabled={!v.stock}
               aria-pressed={size === v.size}
               onClick={() => setSize(v.size)}
               className={size === v.size ? 'selected' : ''}
@@ -77,13 +79,13 @@ export function ProductDetail({ product: p }: { product: Product }) {
             : 'Sin unidades disponibles en esta talla'}
         </p>
         {/* Enviamos identificador, talla y stock al carrito; todavía no se crea un pedido. */}
-        <button
-          className="button full"
+        <Button
+          full
           disabled={!ready || !variant?.stock}
           onClick={() => variant && add(p.id, size, variant.stock)}
         >
           {variant?.stock ? 'Añadir a mi selección' : 'Agotada'} <span aria-hidden="true">↗</span>
-        </button>
+        </Button>
         <Link className="text-link" href="/carrito">
           Ver mi selección →
         </Link>
@@ -102,7 +104,7 @@ export function ProductDetail({ product: p }: { product: Product }) {
           </div>
           <div>
             <dt>Medidas</dt>
-            <dd>{p.measurements}</dd>
+            <dd className="measurements">{p.measurements}</dd>
           </div>
           <div>
             <dt>Unidades totales</dt>
@@ -110,7 +112,11 @@ export function ProductDetail({ product: p }: { product: Product }) {
           </div>
         </dl>
         <p className="small">
-          Compara las medidas con una prenda tuya, extendida sobre una superficie plana.
+          {p.category === 'Calzado'
+            ? 'Compara la longitud interior con la de un zapato que te quede bien.'
+            : p.category === 'Accesorios'
+              ? 'Consulta las dimensiones del accesorio antes de elegir.'
+              : 'Compara las medidas con una prenda tuya extendida sobre una superficie plana.'}
         </p>
       </div>
     </div>

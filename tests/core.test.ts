@@ -5,6 +5,7 @@ import { store } from '../src/config/store';
 import { demoProducts } from '../src/modules/catalog/demo';
 import { filterProducts } from '../src/modules/catalog/filter';
 import { calculateCart, cartSchema, quoteCart } from '../src/modules/cart/logic';
+import { shipmentLabel } from '../src/modules/orders/status';
 import { productSchema, slugifyProductName } from '../src/modules/admin/validation';
 import { hashPassword, verifyPassword } from '../src/modules/auth/password';
 test('catalog combines collection, size, price, category, condition and availability', () => {
@@ -129,4 +130,52 @@ test('una compra confirmada descuenta sus unidades y conserva las prendas añadi
     { ...purchased, quantity: 1 },
     other,
   ]);
+});
+
+test('las tallas permitidas dependen del tipo de producto', () => {
+  function accepts(category: string, ...sizes: string[]) {
+    const variants = sizes.map((size) => ({ size, stock: 1 }));
+    return productSchema.safeParse({ ...valid, category, variants }).success;
+  }
+  assert.ok(accepts('Pantalones', '42', 'L'));
+  assert.ok(accepts('Denim', '32', 'S'));
+  assert.ok(accepts('Calzado', 'EU 39', '39.5'));
+  assert.ok(!accepts('Calzado', 'EU 39', '39'));
+  assert.ok(!accepts('Calzado', 'M'));
+  assert.ok(!accepts('Chaquetas', '42'));
+  assert.ok(accepts('Accesorios', 'Única'));
+  assert.ok(!accepts('Accesorios', '42'));
+});
+
+test('calzado y accesorios unisex aparecen en ambos filtros sin duplicarse', () => {
+  for (const category of ['Calzado', 'Accesorios']) {
+    const products = [
+      demoProducts[0],
+      { ...demoProducts[1], category },
+      { ...demoProducts[2], category, gender: 'FEMALE' as const },
+    ];
+    assert.deepEqual(filterProducts(products, { category, gender: 'MALE' }), [products[1]]);
+    assert.deepEqual(filterProducts(products, { category, gender: 'FEMALE' }), products.slice(1));
+  }
+});
+
+test('la preparación empieza con el pago confirmado', () => {
+  assert.equal(shipmentLabel({ status: 'PENDING', paymentStatus: 'PENDING' }), null);
+  assert.equal(shipmentLabel({ status: 'PAID', paymentStatus: 'PAID' }), 'En preparación');
+  assert.equal(shipmentLabel({ status: 'PAID', paymentStatus: 'REFUNDED' }), null);
+  assert.equal(shipmentLabel({ status: 'SHIPPED', paymentStatus: 'PAID' }), 'Enviado');
+});
+
+test('el filtro combina tallas europeas antiguas y actuales sin mezclar el stock', () => {
+  const product = {
+    ...demoProducts[0],
+    category: 'Calzado',
+    variants: [
+      { size: 'EU 39', stock: 0 },
+      { size: '39.5', stock: 1 },
+    ],
+  };
+  assert.equal(filterProducts([product], { size: '39' }).length, 1);
+  assert.equal(filterProducts([product], { size: '39', available: 'true' }).length, 0);
+  assert.equal(filterProducts([product], { size: '39,5', available: 'true' }).length, 1);
 });

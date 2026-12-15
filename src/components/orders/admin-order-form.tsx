@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useActionState } from 'react';
 import { manageOrder, manageCustomerOrder } from '@/modules/orders/actions/admin-order-actions';
 
@@ -7,15 +8,16 @@ export function OrderPaymentForm({ id, customer = false }: { id: string; custome
   const [state, submit, pending] = useActionState(action.bind(null, id), {});
   return (
     <form action={submit}>
-      <fieldset disabled={pending}>
+      <fieldset className="order-payment-actions" disabled={pending}>
+        <legend className="sr-only">Gestionar pago</legend>
         {customer && (
-          <button className="button" name="operation" value="resume">
+          <Button name="operation" value="resume">
             Continuar al pago
-          </button>
+          </Button>
         )}
-        <button className="secondary-button" name="operation" value="cancel">
+        <Button variant="secondary" name="operation" value="cancel">
           Cancelar pedido pendiente
-        </button>
+        </Button>
       </fieldset>
       {state.error && <p role="alert">{state.error}</p>}
       {state.success && <p role="status">{state.success}</p>}

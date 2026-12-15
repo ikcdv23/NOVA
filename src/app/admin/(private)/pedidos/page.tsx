@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { requireAdmin } from '@/modules/auth/session';
 import { listOrders } from '@/modules/orders/service/order-service';
@@ -33,7 +34,7 @@ export default async function Orders({
             ))}
           </select>
         </label>
-        <button className="secondary-button">Filtrar</button>
+        <Button variant="secondary">Filtrar</Button>
       </form>
       {orders.length ? (
         <ul className="order-list">

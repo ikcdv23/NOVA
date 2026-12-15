@@ -125,6 +125,13 @@ export function customerOrders(customerId: string) {
   return prisma.order.findMany({
     where: { customerId },
     orderBy: { createdAt: 'desc' },
-    select: { id: true, createdAt: true, status: true, totalCents: true, currency: true },
+    select: {
+      id: true,
+      createdAt: true,
+      status: true,
+      paymentStatus: true,
+      totalCents: true,
+      currency: true,
+    },
   });
 }

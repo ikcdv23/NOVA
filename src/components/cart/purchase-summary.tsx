@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 
 import Link from 'next/link';
 import { useState } from 'react';
@@ -159,9 +160,9 @@ export function PurchaseSummary({
               </label>
             ))}
             {!adding && (
-              <button className="text-button" type="button" onClick={() => setAdding(true)}>
+              <Button variant="text" type="button" onClick={() => setAdding(true)}>
                 + Añadir dirección
-              </button>
+              </Button>
             )}
             {adding && (
               <form onSubmit={submitLocation}>
@@ -189,13 +190,13 @@ export function PurchaseSummary({
                     />
                   </label>
                   <p>País: España</p>
-                  <button className="secondary-button" type="submit">
+                  <Button variant="secondary" type="submit">
                     {pending ? 'Guardando…' : 'Guardar dirección'}
-                  </button>
+                  </Button>
                   {addresses.length > 0 && (
-                    <button type="button" className="text-button" onClick={() => setAdding(false)}>
+                    <Button type="button" variant="text" onClick={() => setAdding(false)}>
                       Cancelar
-                    </button>
+                    </Button>
                   )}
                   {error && <p role="alert">{error}</p>}
                 </fieldset>
@@ -245,9 +246,9 @@ export function PurchaseSummary({
               <strong>{unavailable ? '—' : money(total + shipping)}</strong>
             </dd>
           </dl>
-          <button className="button full" onClick={handlePay} disabled={!selected || paying}>
+          <Button full onClick={handlePay} disabled={!selected || paying}>
             {paying ? 'Abriendo el pago…' : 'Continuar al pago'}
-          </button>
+          </Button>
           {paymentError && <p role="alert">{paymentError}</p>}
         </aside>
       </div>

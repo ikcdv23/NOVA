@@ -15,7 +15,8 @@ test('public filters, product sizes, persistent cart and verified checkout acces
   await page.getByRole('link', { name: /Ver mi selección/ }).click();
   await expect(page.locator('.cart-line')).toHaveCount(1);
   await page.getByRole('button', { name: /Aumentar cantidad/ }).click();
-  await expect(page.locator('.summary-total strong')).toContainText('90,00');
+  await expect(page.locator('.cart-summary .order-totals')).toContainText('90,00');
+  await expect(page.locator('.summary-total strong')).toContainText('93,99');
   await page.reload();
   await expect(page.locator('.quantity span')).toHaveText('2');
   const before = await pool.query('SELECT stock FROM variants WHERE product_id=$1 AND size=$2', [
@@ -150,4 +151,28 @@ test('protected admin CRUD, images, visibility, direct action denial and logout'
   await page.goto('/admin');
   await expect(page).toHaveURL(/admin\/login/);
   await anon.close();
+});
+
+test('cambiar de categoría y género mantiene un solo panel de filtros', async ({ page }) => {
+  await page.goto('/catalogo');
+  const menu = page.getByRole('navigation', { name: 'Navegación principal' });
+  const genders = page.getByRole('navigation', { name: 'Filtrar por género' });
+
+  for (const category of ['Calzado', 'Accesorios']) {
+    await menu.getByRole('link', { name: category, exact: true }).click();
+    for (const gender of ['Hombre', 'Mujer', 'Unisex', 'Todo']) {
+      await genders.getByRole('link', { name: gender, exact: true }).click();
+      await expect(page.getByRole('heading', { name: category, exact: true })).toBeVisible();
+      await expect(page.locator('.catalog-tools')).toHaveCount(1);
+      await expect(genders.getByRole('link', { name: gender, exact: true })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    }
+  }
+
+  await page.getByText('Filtrar y ordenar').click();
+  await page.getByRole('button', { name: 'Aplicar filtros' }).click();
+  await expect(page.locator('.catalog-tools')).toHaveCount(1);
+  await expect(page.getByRole('heading', { name: 'Accesorios', exact: true })).toBeVisible();
 });

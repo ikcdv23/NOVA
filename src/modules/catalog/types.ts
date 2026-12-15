@@ -18,7 +18,7 @@ export const conditions = [
 
 export type ProductImage = { id: string; url: string; alt: string; position: number };
 export type Variant = { size: string; stock: number };
-export const genders = { MALE: 'Hombre', FEMALE: 'Mujer', MIX: 'Mixto / unisex' } as const;
+export const genders = { MALE: 'Hombre', FEMALE: 'Mujer', MIX: 'Unisex' } as const;
 export const saleConditions = {
   NEW: 'Nuevo',
   USED: 'Segunda mano',

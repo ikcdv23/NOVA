@@ -7,18 +7,13 @@ export function Footer() {
     <footer className="footer">
       <div className="footer-top">
         <div className="footer-intro">
-          <p>
-            Tu próxima prenda
-            <br />
-            empieza aquí.
-          </p>
-          <span>Ropa y calzado. A tu manera.</span>
+          <Wordmark emblem />
         </div>
         <nav aria-label="Enlaces al pie">
           <div>
             <Link href="/catalogo">Explorar la colección</Link>
-            <Link href="/catalogo?collection=nueva">Ropa nueva</Link>
-            <Link href="/catalogo?collection=vintage">Vintage</Link>
+            <Link href="/catalogo?category=Calzado">Calzado</Link>
+            <Link href="/catalogo?category=Accesorios">Accesorios</Link>
           </div>
           <div>
             <Link href="/sobre-la-tienda">Sobre {store.name}</Link>
@@ -30,12 +25,11 @@ export function Footer() {
           </div>
         </nav>
       </div>
-      <Wordmark className="footer-name" />
       <div className="footer-bottom">
         <span>
           © {new Date().getFullYear()} {store.name}
         </span>
-        <span>Hombre · Mujer · Calzado</span>
+        <span>Ropa · Calzado · Accesorios</span>
         <Link href="/sobre-la-tienda#plantilla">Sobre las imágenes</Link>
       </div>
     </footer>
