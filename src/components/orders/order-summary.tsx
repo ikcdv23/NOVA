@@ -1,12 +1,21 @@
 import { money } from '@/config/store';
-import { orderStatusLabels, paymentStatusLabels } from '@/modules/orders/status';
+import { customerOrderLabel, paymentStatusLabels, shipmentLabel } from '@/modules/orders/status';
 import type { Order, OrderItem } from '@/generated/prisma-client/client';
 export function OrderSummary({ order }: { order: Order & { items: OrderItem[] } }) {
+  const shipment = shipmentLabel(order);
   const address = order.shippingAddress as Record<string, string>;
   return (
     <>
-      <p className="order-state">{orderStatusLabels[order.status] ?? order.status}</p>
-      <p>Pago: {paymentStatusLabels[order.paymentStatus] ?? 'En revisión'}</p>
+      <div className="order-overview">
+        <div>
+          <small>Pago</small>
+          <strong>{paymentStatusLabels[order.paymentStatus] ?? 'En revisión'}</strong>
+        </div>
+        <div>
+          <small>{shipment ? 'Envío' : 'Pedido'}</small>
+          <strong>{customerOrderLabel(order)}</strong>
+        </div>
+      </div>
       <p>Creado el {order.createdAt.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</p>
       {order.status === 'PENDING' && order.expiresAt && (
         <p>
@@ -24,7 +33,7 @@ export function OrderSummary({ order }: { order: Order & { items: OrderItem[] } 
             <span>
               {i.productName}
               <small>
-                Talla {i.size} · {i.quantity} unidades
+                Talla {i.size} · {i.quantity} {i.quantity === 1 ? 'unidad' : 'unidades'}
               </small>
             </span>
             <strong>{money(i.quantity * i.unitPriceCents)}</strong>
@@ -51,22 +60,22 @@ export function OrderSummary({ order }: { order: Order & { items: OrderItem[] } 
         <br />
         {address.country}
       </address>
-      <h2>Seguimiento</h2>
-      {order.trackingUrl ? (
-        <p>
-          {order.trackingCarrier} · {order.trackingNumber}
-          <br />
-          <a
-            className="text-link"
-            href={order.trackingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Seguir el envío ↗
-          </a>
-        </p>
-      ) : (
-        <p>Aparecerá aquí cuando la tienda envíe el paquete.</p>
+      {shipment && order.trackingUrl && (
+        <section>
+          <h2>Seguimiento</h2>
+          <p>
+            {order.trackingCarrier} · {order.trackingNumber}
+            <br />
+            <a
+              className="text-link"
+              href={order.trackingUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Seguir el envío ↗
+            </a>
+          </p>
+        </section>
       )}
     </>
   );

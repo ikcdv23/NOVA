@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import Link from 'next/link';
 import { requireAdmin } from '@/modules/auth/session';
 import { logout } from '@/modules/auth/actions/auth-actions';
@@ -17,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div>
           <span>{admin.email}</span>
           <form action={logout}>
-            <button className="text-button">Cerrar sesión</button>
+            <Button variant="text">Cerrar sesión</Button>
           </form>
         </div>
       </div>

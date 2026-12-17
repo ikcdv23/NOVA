@@ -4,6 +4,7 @@ import * as service from '../service/media-service';
 import { requireAdmin } from '@/modules/auth/session';
 import { idSchema, type ActionState } from '@/modules/admin/validation';
 import { PhotoUploadError } from '../upload';
+
 export async function uploadPhoto(
   productId: string,
   _state: ActionState,

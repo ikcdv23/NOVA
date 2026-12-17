@@ -77,8 +77,24 @@ model Customer {
   sessions      CustomerSession[]
   accounts      CustomerAccount[]
   orders        Order[]
+  addresses     CustomerAddress[]
 
   @@map("customers")
+}
+
+model CustomerAddress {
+  id         String   @id @default(uuid()) @db.Uuid
+  customerId String   @map("customer_id")
+  name       String
+  address    String
+  city       String
+  postalCode String   @map("postal_code")
+  country    String   @default("ES") @db.VarChar(2)
+  createdAt  DateTime @default(now()) @map("created_at")
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
+
+  @@index([customerId])
+  @@map("customer_addresses")
 }
 
 model CustomerSession {
@@ -190,6 +206,7 @@ model Order {
   refundReference String?             @unique @map("refund_reference")
   refundedAt      DateTime?           @map("refunded_at")
   restockedAt     DateTime?           @map("restocked_at")
+  stripeSessionId String?             @unique @map("stripe_session_id")
   checkoutKey     String?             @unique @map("checkout_key")
   shippingZone    String?             @map("shipping_zone")
   expiresAt       DateTime?           @map("expires_at")

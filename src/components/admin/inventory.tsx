@@ -1,4 +1,5 @@
 'use client';
+import { ButtonLink, Button } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
 import Link from 'next/link';
 import { useState, useTransition } from 'react';
@@ -41,9 +42,7 @@ export function Inventory({ products }: { products: Product[] }) {
             {products.reduce((s, p) => s + p.variants.reduce((t, v) => t + v.stock, 0), 0)} unidades
           </p>
         </div>
-        <Link className="button" href="/admin/prendas/nueva">
-          Añadir prenda +
-        </Link>
+        <ButtonLink href="/admin/prendas/nueva">Añadir prenda +</ButtonLink>
       </div>
       <div className="inventory-filters">
         <label>
@@ -140,9 +139,9 @@ export function Inventory({ products }: { products: Product[] }) {
           Al borrar fotos o prendas, los archivos se retiran del catálogo al instante. Completa aquí
           su eliminación del bucket.
         </p>
-        <button className="text-button" disabled={pending} onClick={() => run(runCleanup)}>
+        <Button variant="text" disabled={pending} onClick={() => run(runCleanup)}>
           Limpiar archivos pendientes
-        </button>
+        </Button>
       </div>
     </>
   );

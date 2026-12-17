@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { customerAuthClient } from '@/modules/customer/client';
@@ -26,7 +27,8 @@ export function CustomerForm({
         if (result.error)
           setMessage('No se ha podido iniciar sesión. Revisa tus datos y confirma tu correo.');
         else {
-          router.push('/cuenta');
+          const next = new URLSearchParams(window.location.search).get('next');
+          router.push(next === '/compra' ? next : '/cuenta');
           router.refresh();
         }
       } else if (mode === 'register') {
@@ -107,7 +109,7 @@ export function CustomerForm({
           </label>
         </p>
       )}
-      <button className="button" type="submit" disabled={pending}>
+      <Button type="submit" disabled={pending}>
         {pending
           ? 'Un momento…'
           : mode === 'login'
@@ -117,7 +119,7 @@ export function CustomerForm({
               : mode === 'forgot' || mode === 'verify'
                 ? 'Enviar enlace'
                 : 'Cambiar contraseña'}
-      </button>
+      </Button>
       {message && <p role="status">{message}</p>}
     </form>
   );
