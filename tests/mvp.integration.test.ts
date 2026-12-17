@@ -15,7 +15,7 @@ test(
     process.env.BETTER_AUTH_URL = 'http://localhost:3001';
     const { prisma } = await import('../src/lib/prisma');
     const { startOrder, getOrder } = await import('../src/modules/orders/service/order-service');
-    const { cancelOrder, openSession, paymentConfig } =
+    const { cancelOrder, checkOrderPayment, openSession, paymentConfig } =
       await import('../src/modules/orders/service/stripe-checkout');
     const { linkSession } = await import('../src/modules/orders/repository/order-repository');
     const { POST } = await import('../src/app/api/checkout/webhook/route');
@@ -139,7 +139,9 @@ test(
         },
       );
       await assert.rejects(openSession(order, stripe, 'http://localhost'), /timeout/);
-      await openSession(await reserve(order.id), stripe, 'http://localhost');
+      assert.deepEqual(await openSession(await reserve(order.id), stripe, 'http://localhost'), {
+        url: session.url,
+      });
       assert.equal((await getOrder(order.id))?.stripeSessionId, session.id);
 
       const success = event(order, 'complete', 'paid');
@@ -200,6 +202,29 @@ test(
       await notify(wrongTotal);
       assert.equal((await getOrder(review.id))?.status, 'PAYMENT_REVIEW');
       assert.equal(await stock(), 5);
+
+      // Cuando el comprador vuelve antes del webhook, se consulta la sesión guardada.
+      const returned = await startOrder(
+        customerId,
+        address.id,
+        [{ productId, size: 'M', quantity: 1 }],
+        randomUUID(),
+      );
+      const receipt = event(returned, 'complete', 'paid');
+      await linkSession(returned.id, receipt.data.object.id);
+      const retrieve = t.mock.method(
+        Object.getPrototypeOf(stripe.checkout.sessions),
+        'retrieve',
+        async (sessionId: string) => {
+          assert.equal(sessionId, receipt.data.object.id);
+          return receipt.data.object;
+        },
+      );
+      await checkOrderPayment(customerId, returned.id);
+      assert.equal(retrieve.mock.callCount(), 1);
+      assert.equal((await getOrder(returned.id))?.paymentStatus, 'PAID');
+      assert.equal(await notify(receipt).then((response) => response.status), 200);
+      assert.equal(await stock(), 4);
     } finally {
       await prisma.order.deleteMany({ where: { customerId } });
       await prisma.customer.deleteMany({ where: { id: customerId } });

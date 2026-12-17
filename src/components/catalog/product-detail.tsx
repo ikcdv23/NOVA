@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/modules/cart/provider';
 import { money } from '@/config/store';
+import { lowStockMessage } from '@/modules/catalog/stock';
 import { collections, type Product } from '@/modules/catalog/types';
 export function ProductDetail({ product: p }: { product: Product }) {
   // La página del producto entrega sus fotos, tallas y existencias en la propiedad product.
@@ -17,6 +18,8 @@ export function ProductDetail({ product: p }: { product: Product }) {
   const { add, ready } = useCart();
   const variant = p.variants.find((v) => v.size === size),
     image = p.images[photo];
+  const stock = variant?.stock ?? 0;
+  const lowStock = lowStockMessage(stock);
   return (
     <div className="product-detail">
       <div className="gallery">
@@ -73,10 +76,14 @@ export function ProductDetail({ product: p }: { product: Product }) {
             </button>
           ))}
         </fieldset>
-        <p className="stock">
-          {variant?.stock
-            ? `${variant.stock} ${variant.stock === 1 ? 'unidad disponible' : 'unidades disponibles'} en esta talla`
-            : 'Sin unidades disponibles en esta talla'}
+        <p className="stock" role="status">
+          {lowStock ? (
+            <strong className="low-stock">{lowStock} en esta talla</strong>
+          ) : stock > 0 ? (
+            `${stock} unidades disponibles en esta talla`
+          ) : (
+            'Sin unidades disponibles en esta talla'
+          )}
         </p>
         {/* Enviamos identificador, talla y stock al carrito; todavía no se crea un pedido. */}
         <Button

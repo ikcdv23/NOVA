@@ -22,14 +22,25 @@
   padding: 5px 9px;
   background: var(--paper);
 }
-.sold-tag {
+.stock-tag {
   position: absolute;
   left: 12px;
   bottom: 12px;
   font-size: 13px;
   padding: 5px 9px;
+}
+.sold-tag {
   background: var(--ink);
   color: var(--paper);
+}
+.low-stock {
+  display: inline-block;
+  background: #faebdc;
+  color: #773812;
+  font-weight: 700;
+}
+.stock > .low-stock {
+  padding: 5px 9px;
 }
 .product-meta {
   overflow-wrap: anywhere;
@@ -229,7 +240,9 @@
   white-space: pre-line;
 }
 .sizes button:disabled {
-  text-decoration: line-through;
+  opacity: 1;
+  color: var(--muted);
+  border: 1px solid var(--line);
 }
 .sizes .selected {
   background: var(--ink);

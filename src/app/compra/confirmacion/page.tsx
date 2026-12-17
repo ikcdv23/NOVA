@@ -8,5 +8,5 @@ export default async function PurchaseConfirmationPage({
 }) {
   // El detalle exige sesión, comprueba el propietario y muestra el estado guardado por el webhook.
   const id = (await searchParams).pedido;
-  redirect(z.uuid().safeParse(id).success ? '/cuenta/pedidos/' + id : '/cuenta');
+  redirect(z.uuid().safeParse(id).success ? '/cuenta/pedidos/' + id + '?desde=pago' : '/cuenta');
 }

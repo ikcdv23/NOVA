@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { requireAdmin } from '@/modules/auth/session';
 import { requireCustomer } from '@/modules/customer/session';
-import { cancelOrder, resumeOrder } from '../service/stripe-checkout';
+import { cancelOrder, checkOrderPayment, resumeOrder } from '../service/stripe-checkout';
 import { OrderInputError } from '../service/order-service';
 
 type FormState = { error?: string; success?: string };
@@ -36,7 +36,12 @@ export async function manageCustomerOrder(
   let url;
   try {
     if (form.get('operation') === 'resume') url = (await resumeOrder(customer.id, id)).url;
-    else if (form.get('operation') === 'cancel') await cancelOrder(id, customer.id);
+    else if (form.get('operation') === 'check') {
+      await checkOrderPayment(customer.id, id);
+      revalidatePath('/cuenta');
+      revalidatePath('/cuenta/pedidos/' + id);
+      return { success: 'Estado del pago comprobado.' };
+    } else if (form.get('operation') === 'cancel') await cancelOrder(id, customer.id);
     else return { error: 'Operación no válida.' };
   } catch (error) {
     return {

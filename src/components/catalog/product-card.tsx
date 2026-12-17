@@ -1,9 +1,11 @@
 import { StoreImage } from '@/components/store-image';
 import Link from 'next/link';
 import { money } from '@/config/store';
+import { lowStockMessage } from '@/modules/catalog/stock';
 import { collections, type Product } from '@/modules/catalog/types';
 export function ProductCard({ product: p }: { product: Product }) {
   const available = p.variants.filter((v) => v.stock > 0).map((v) => v.size);
+  const lowStock = lowStockMessage(p.variants.reduce((total, variant) => total + variant.stock, 0));
   return (
     <article className="product-card" data-reveal>
       <Link href={`/producto/${p.slug}`} className="product-image" aria-label={`Ver ${p.name}`}>
@@ -20,7 +22,8 @@ export function ProductCard({ product: p }: { product: Product }) {
           <div className="no-photo">Sin fotografía</div>
         )}
         <span className="collection-tag">{collections[p.collection]}</span>
-        {available.length === 0 && <span className="sold-tag">Agotada</span>}
+        {available.length === 0 && <span className="stock-tag sold-tag">Agotada</span>}
+        {lowStock && <span className="stock-tag low-stock">{lowStock}</span>}
       </Link>
       <div className="product-meta">
         <div>

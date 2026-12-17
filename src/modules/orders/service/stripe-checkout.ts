@@ -197,3 +197,15 @@ export async function resumeOrder(customerId: string, id: string) {
   const { stripe, origin } = paymentConfig();
   return openSession(order, stripe, origin);
 }
+
+export async function checkOrderPayment(customerId: string, id: string) {
+  const order = await orders.customerOrder(customerId, id);
+  if (!order?.stripeSessionId)
+    throw new OrderInputError('El pedido aún no tiene una sesión de pago.');
+  if (order.status !== 'PENDING') return;
+
+  // Consultar desde el detalle usa la sesión vinculada y las mismas comprobaciones del webhook.
+  const { stripe } = paymentConfig();
+  const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
+  await applySession(session);
+}

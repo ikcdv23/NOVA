@@ -51,10 +51,19 @@ Se utiliza Webpack de Next para evitar restricciones de enlaces de Turbopack en 
 2. El servicio `minio` usa [Silo](https://github.com/pgsty/silo), una continuación compatible de MinIO con una versión fija; la imagen original `minio/minio` ya no está disponible. Abre su consola en http://localhost:9001, usa las credenciales locales de `.env.example` y crea el bucket **nova-images**, privado. No uses esas credenciales en producción.
 3. En `.env`, cambia `DEMO_MODE=false`. Las otras variables de ejemplo conectan con estos servicios locales.
 4. Ejecuta `npm run db:migrate` sobre una base nueva o ya preparada para Prisma Migrate. Para una base existente con el historial antiguo, revisa primero [la transición](docs/PEDIDOS-PRISMA-PASO-A-PASO.md#6-cómo-trabajar-en-adelante).
-5. Para pruebas de catálogo, `npm run db:seed` inserta ocho prendas en la base local aislada `nova_qa`.
+5. Para preparar datos de desarrollo en tu base local, ejecuta `pnpm db:seed:dev`.
 6. Crea tu administrador como se explica abajo y reinicia `npm run dev`.
 
 También puedes usar un PostgreSQL y un S3-compatible externos sin Docker. Configura sus conexiones en `.env`. El bucket debe existir antes de subir fotografías. El navegador obtiene las imágenes de S3 mediante URL firmada temporal; no necesita acceso de escritura ni credenciales.
+
+## Datos de desarrollo
+
+Con la base local migrada y `DEMO_MODE=false`, ejecuta `pnpm db:seed:dev`. El comando usa `DATABASE_URL` de `.env` y añade fichas identificadas con `[DEV]`. Puedes repetirlo y conservar los productos, el stock y las cuentas existentes.
+
+- Cliente verificado en `/cuenta/acceso` con `cliente@nova.test` y contraseña `Nova-Cliente-Local-2026!`. Configura `SEED_CUSTOMER_PASSWORD` antes de la primera ejecución si prefieres otra. Para acceder, configura también Better Auth y el correo de desarrollo como indica `.env.example`.
+- Configura `ADMIN_EMAIL` y `ADMIN_PASSWORD` si quieres crear un administrador para `/admin/login`.
+- Ejecuta `pnpm db:seed:dev --pedidos` para añadir un pedido pagado y otro cancelado al historial de ejemplo. Estas fichas de pedido se guardan directamente en la base local y no generan cobros ni descuentos de stock.
+- Para preparar la base aislada de QA `nova_qa`, sigue usando `pnpm db:seed`.
 
 ## Primer administrador
 
@@ -111,7 +120,6 @@ El proyecto está preparado; no crea recursos ni publica nada por sí mismo.
 5. `railway.json` configura build `npm run build`, predeploy `npm run railway:migrate`, inicio `npm start` y healthcheck `/api/health`. Se conserva la instalación completa de dependencias de ejecución; no se requiere un volumen para Next. Las migraciones y `tsx` están disponibles en el servicio.
 6. Genera el dominio, configura su URL y despliega. El predeploy necesita acceso a PostgreSQL. No incluyas el seed ni el alta de usuarios en los reinicios automáticos.
 7. En una shell **dentro del servicio** (por ejemplo `railway ssh`), proporciona temporalmente `ADMIN_EMAIL` y `ADMIN_PASSWORD` y ejecuta `npx tsx scripts/create-admin.ts`. Retira la contraseña del entorno. El comando de Railway no depende de un archivo `.env`.
-8. Si quieres ejemplos en esa base, ejecuta una vez `npx tsx scripts/seed.ts` en el mismo servicio. Luego sustitúyelos desde el panel.
 
 `railway run` desde tu ordenador no convierte la red privada de Railway en una conexión local: si ejecutas scripts fuera del servicio, necesitas la URL pública/proxy de PostgreSQL. Guía de referencia: [Next.js y PostgreSQL en Railway](https://railway.com/guides/nextjs).
 
