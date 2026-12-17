@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { secondHandEnabled } from '@/modules/settings/service';
 import { saveStoreSettings } from '@/modules/settings/actions';
 export default async function Settings() {
@@ -14,7 +15,7 @@ export default async function Settings() {
           Al desactivarlo se ocultan y dejan de poder añadirse a nuevos pedidos. Los datos se
           conservan. El estilo vintage se configura por separado.
         </p>
-        <button className="button">Guardar configuración</button>
+        <Button>Guardar configuración</Button>
       </form>
       <h2>Antes de abrir la tienda</h2>
       <ul>

@@ -1,3 +1,4 @@
+import { ButtonLink } from '@/components/ui/button';
 import { store } from '@/config/store';
 export const metadata = { title: 'Contacto' };
 export default function Contact() {
@@ -13,14 +14,13 @@ export default function Contact() {
           Una talla, una medida o una segunda opinión. Te ayudamos a encontrar lo que encaja
           contigo.
         </p>
-        <a
-          className="button"
+        <ButtonLink
           href={`https://wa.me/${store.whatsapp}?text=${encodeURIComponent(`Hola, ${store.name}. Me gustaría consultar sobre una prenda.`)}`}
           target="_blank"
           rel="noreferrer"
         >
           Abrir WhatsApp ↗
-        </a>
+        </ButtonLink>
         <p className="small">+34 695 056 234</p>
       </div>
       <div className="contact-details">

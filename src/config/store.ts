@@ -7,7 +7,7 @@ export const store = {
   instagram: 'https://www.instagram.com/bambaaa06/',
   tagline: 'Tu forma de llevarlo.',
   description:
-    'Ropa y calzado para hombre y mujer. Descubre la colección de D Bamba y encuentra tu talla.',
+    'Ropa, calzado y accesorios para hombre y mujer. Descubre la colección de D Bamba y encuentra tu talla.',
 };
 export const money = (cents: number) =>
   new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' }).format(cents / 100);

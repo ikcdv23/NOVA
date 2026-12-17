@@ -1,32 +1,31 @@
-import Link from 'next/link';
+import { ButtonLink } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
-import { store } from '@/config/store';
 
 export function CampaignHero() {
   return (
-    <section className="campaign-hero" aria-labelledby="campaign-title">
-      <StoreImage
-        className="campaign-image"
-        src="/images/bamba-campaign.webp"
-        alt="Editorial D Bamba: denim oscuro y silueta relajada en un escenario de hormigón"
-        width={1774}
-        height={887}
-        sizes="(max-width: 1100px) 1500px, 100vw"
-        fetchPriority="high"
-      />
-      <div className="campaign-content">
-        <h1 id="campaign-title">{store.name}</h1>
-        <div className="campaign-bottom">
-          <p>
-            Ropa y calzado para hombre y mujer.
-            <br />
-            Tu forma de llevarlo.
-          </p>
-          <Link className="button light" href="/catalogo">
-            Explorar la colección <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
+    <section className="hero" aria-labelledby="campaign-title">
+      <div className="hero-copy">
+        <span className="meta">D Bamba · Colección</span>
+        <h1 id="campaign-title">
+          <span>De calle.</span>
+          <span>A tu aire.</span>
+        </h1>
+        <p>Denim, abrigos y básicos para llevar a tu manera.</p>
+        <ButtonLink href="/catalogo">Explorar la colección</ButtonLink>
       </div>
+      <figure className="hero-photo">
+        <picture>
+          <source media="(max-width:760px)" srcSet="/brand/campana-mobile.webp" />
+          <StoreImage
+            src="/brand/campana.webp"
+            width={1774}
+            height={887}
+            alt="Chaqueta oscura y vaqueros en la campaña de D Bamba"
+            fetchPriority="high"
+          />
+        </picture>
+        <figcaption>Editorial D Bamba</figcaption>
+      </figure>
     </section>
   );
 }

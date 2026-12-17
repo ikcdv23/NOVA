@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { Button } from '@/components/ui/button';
 import { categories, conditions, genders, type Filters } from '@/modules/catalog/types';
 
 /** Server-rendered GET form: native disclosure, no browser state or new API. */
@@ -14,7 +14,9 @@ export function CatalogFilters({
   return (
     <details
       className="catalog-tools"
-      open={Object.entries(filters).some(([key, value]) => key !== 'collection' && Boolean(value))}
+      open={Object.entries(filters).some(
+        ([key, value]) => !['collection', 'category', 'gender'].includes(key) && Boolean(value),
+      )}
     >
       <summary>
         Filtrar y ordenar <span aria-hidden="true">+</span>
@@ -65,7 +67,9 @@ export function CatalogFilters({
             <select name="size" defaultValue={filters.size ?? ''}>
               <option value="">Todas</option>
               {sizes.map((s) => (
-                <option key={s}>{s}</option>
+                <option key={s} value={s}>
+                  {s.replace('.', ',')}
+                </option>
               ))}
             </select>
           </label>
@@ -122,12 +126,10 @@ export function CatalogFilters({
             Solo disponibles
           </label>
           <div>
-            <Link className="text-link" href="/catalogo">
+            <a className="text-link" href="/catalogo">
               Limpiar
-            </Link>
-            <button className="button" type="submit">
-              Aplicar filtros ↗
-            </button>
+            </a>
+            <Button type="submit">Aplicar filtros ↗</Button>
           </div>
         </div>
       </form>

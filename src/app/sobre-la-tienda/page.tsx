@@ -1,5 +1,5 @@
+import { ButtonLink } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
-import Link from 'next/link';
 import { store } from '@/config/store';
 export const metadata = { title: 'Nuestra historia' };
 export default function About() {
@@ -13,8 +13,8 @@ export default function About() {
             de llevarlo.
           </h1>
           <p className="lead">
-            {store.name} reúne ropa y calzado para hombre y mujer. Prendas con carácter, elegidas
-            para que las hagas tuyas.
+            {store.name} reúne ropa, calzado y accesorios para hombre y mujer. Prendas con carácter,
+            elegidas para que las hagas tuyas.
           </p>
           <p>
             Nos interesan las siluetas relajadas, las texturas que ganan con el tiempo y los básicos
@@ -25,9 +25,7 @@ export default function About() {
             Cada ficha muestra la talla, las medidas y el estado de conservación. Si algo no está
             claro, lo hablamos. Puedes consultarnos antes de elegir.
           </p>
-          <Link className="button" href="/catalogo">
-            Explorar la colección ↗
-          </Link>
+          <ButtonLink href="/catalogo">Explorar la colección ↗</ButtonLink>
         </div>
         <StoreImage
           src="/images/bamba-campaign.webp"
@@ -57,10 +55,8 @@ export default function About() {
       <section id="plantilla" className="template-note">
         <h2>Sobre estas imágenes</h2>
         <p>
-          Las imágenes de campaña y las prendas del catálogo de demostración se han generado con IA
-          para presentar la dirección visual de {store.name}. No representan existencias reales. El
-          catálogo, las fotografías y los datos de contacto deben completarse con la información de
-          la tienda antes de abrirla al público.
+          Las imágenes de campaña se han creado con IA para D Bamba. Consulta las fotos y la
+          disponibilidad de cada artículo en su ficha.
         </p>
       </section>
     </div>
