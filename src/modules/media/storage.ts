@@ -1,6 +1,28 @@
 import { S3Client, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { awsCredentialsProvider } from '@vercel/oidc-aws-credentials-provider';
 import { pendingCleanup, removeCleanup } from './repository/media-repository';
+
 export function storage() {
+  const { VERCEL, BUCKET_AWS_ROLE_ARN, BUCKET_AWS_REGION, BUCKET_S3_BUCKET_NAME } = process.env;
+
+  // El rol del bucket entrega credenciales temporales al despliegue de Vercel.
+  if (VERCEL === '1' && (BUCKET_AWS_ROLE_ARN || BUCKET_S3_BUCKET_NAME)) {
+    if (!BUCKET_AWS_ROLE_ARN || !BUCKET_AWS_REGION || !BUCKET_S3_BUCKET_NAME)
+      throw new Error('Configura el almacenamiento S3.');
+
+    return {
+      bucket: BUCKET_S3_BUCKET_NAME,
+      client: new S3Client({
+        region: BUCKET_AWS_REGION,
+        ignoreConfiguredEndpointUrls: true,
+        credentials: awsCredentialsProvider({
+          roleArn: BUCKET_AWS_ROLE_ARN,
+          clientConfig: { region: BUCKET_AWS_REGION },
+        }),
+      }),
+    };
+  }
+
   const { S3_ENDPOINT, S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET } = process.env;
   if (!S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY)
     throw new Error('Configura el almacenamiento S3.');
