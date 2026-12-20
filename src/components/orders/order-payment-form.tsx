@@ -1,7 +1,7 @@
 'use client';
 import { Button } from '@/components/ui/button';
 import { useActionState } from 'react';
-import { manageOrder, manageCustomerOrder } from '@/modules/orders/actions/admin-order-actions';
+import { manageOrder, manageCustomerOrder } from '@/modules/orders/actions/order-payment-actions';
 
 export function OrderPaymentForm({
   id,
@@ -16,9 +16,6 @@ export function OrderPaymentForm({
   const [state, submit, pending] = useActionState(action.bind(null, id), {});
   return (
     <form action={submit}>
-      {checkingPayment && (
-        <p className="notice">Estamos esperando la confirmación del pago de Stripe.</p>
-      )}
       <fieldset className="order-payment-actions" disabled={pending}>
         <legend className="sr-only">Gestionar pago</legend>
         {customer && (

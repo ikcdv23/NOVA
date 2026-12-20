@@ -15,8 +15,9 @@ test(
     process.env.BETTER_AUTH_URL = 'http://localhost:3001';
     const { prisma } = await import('../src/lib/prisma');
     const { startOrder, getOrder } = await import('../src/modules/orders/service/order-service');
-    const { cancelOrder, checkOrderPayment, openSession, paymentConfig } =
+    const { cancelOrder, checkOrderPayment, openSession } =
       await import('../src/modules/orders/service/stripe-checkout');
+    const { paymentConfig } = await import('../src/modules/orders/stripe-client');
     const { linkSession } = await import('../src/modules/orders/repository/order-repository');
     const { POST } = await import('../src/app/api/checkout/webhook/route');
     const { stripe } = paymentConfig();

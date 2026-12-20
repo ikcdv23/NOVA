@@ -64,3 +64,11 @@ export async function deleteProduct(id: string) {
     await repository.deleteProduct(db, id);
   });
 }
+
+export async function restockProduct(id: string, size: string, quantity: number) {
+  await prisma.$transaction(async (db) => {
+    if (!(await repository.lockProduct(db, id))) throw new Error('MISSING');
+    const result = await repository.addStock(db, id, size, quantity);
+    if (result.count !== 1) throw new Error('INVALID_STOCK');
+  });
+}

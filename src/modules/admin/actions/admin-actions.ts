@@ -120,3 +120,29 @@ export async function deleteProduct(id: string): Promise<ActionState> {
   revalidatePath('/', 'layout');
   return { success: 'Prenda eliminada.' };
 }
+
+// La action comprueba el acceso y la entrada antes de actualizar la talla elegida.
+export async function restockProduct(
+  id: string,
+  size: string,
+  quantity: number,
+): Promise<ActionState> {
+  await requireAdmin();
+  if (
+    !idSchema.safeParse(id).success ||
+    typeof size !== 'string' ||
+    !size.trim() ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 10000
+  ) {
+    return { error: 'Elige una talla y una cantidad válida.' };
+  }
+  try {
+    await service.restockProduct(id, size, quantity);
+  } catch {
+    return { error: 'No se ha podido reponer. Comprueba la talla y el límite de 10.000 unidades.' };
+  }
+  revalidatePath('/', 'layout');
+  return { success: 'Stock actualizado.' };
+}

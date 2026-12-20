@@ -1,7 +1,17 @@
 import { money } from '@/config/store';
 import { customerOrderLabel, paymentStatusLabels, shipmentLabel } from '@/modules/orders/status';
 import type { Order, OrderItem } from '@/generated/prisma-client/client';
-export function OrderSummary({ order }: { order: Order & { items: OrderItem[] } }) {
+import type { ReactNode } from 'react';
+
+export function OrderSummary({
+  order,
+  checkingPayment = false,
+  children,
+}: {
+  order: Order & { items: OrderItem[] };
+  checkingPayment?: boolean;
+  children?: ReactNode;
+}) {
   const shipment = shipmentLabel(order);
   const address = order.shippingAddress as Record<string, string>;
   return (
@@ -9,15 +19,22 @@ export function OrderSummary({ order }: { order: Order & { items: OrderItem[] } 
       <div className="order-overview">
         <div>
           <small>Pago</small>
-          <strong>{paymentStatusLabels[order.paymentStatus] ?? 'En revisión'}</strong>
+          <strong>
+            {checkingPayment
+              ? 'Esperando confirmación de Stripe'
+              : (paymentStatusLabels[order.paymentStatus] ?? 'En revisión')}
+          </strong>
         </div>
-        <div>
-          <small>{shipment ? 'Envío' : 'Pedido'}</small>
-          <strong>{customerOrderLabel(order)}</strong>
-        </div>
+        {!checkingPayment && (
+          <div>
+            <small>{shipment ? 'Envío' : 'Pedido'}</small>
+            <strong>{customerOrderLabel(order)}</strong>
+          </div>
+        )}
       </div>
+      {children}
       <p>Creado el {order.createdAt.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}</p>
-      {order.status === 'PENDING' && order.expiresAt && (
+      {order.status === 'PENDING' && order.expiresAt && !checkingPayment && (
         <p>
           Reserva hasta el {order.expiresAt.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}.
           Un pago rechazado permite reintentarlo dentro de ese plazo.
