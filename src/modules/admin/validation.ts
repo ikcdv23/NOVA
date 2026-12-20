@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { sizesFor, sizeValue } from '../catalog/sizes';
 import { categories, conditions } from '../catalog/types';
 
 export function slugifyProductName(value: string) {
@@ -65,11 +66,20 @@ export const productSchema = z
         }),
       )
       .min(1)
-      .max(20)
-      .refine(
-        (v) => new Set(v.map((x) => x.size.toLowerCase())).size === v.length,
-        'No repitas tallas.',
-      ),
+      .max(20),
+  })
+  .superRefine(({ category, variants }, context) => {
+    const allowed = sizesFor(category);
+    const selected = variants.map(({ size }) => sizeValue(category, size));
+    if (selected.some((size) => !allowed.includes(size))) {
+      context.addIssue({
+        code: 'custom',
+        path: ['variants'],
+        message: 'Revisa las tallas de ' + category + '.',
+      });
+    } else if (new Set(selected).size !== selected.length) {
+      context.addIssue({ code: 'custom', path: ['variants'], message: 'No repitas tallas.' });
+    }
   })
   .refine((p) => !p.published || p.saleCondition !== 'UNREVIEWED', {
     message: 'Clasifica el producto como nuevo o de segunda mano antes de publicarlo.',

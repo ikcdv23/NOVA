@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
@@ -12,6 +13,7 @@ import {
   type Variant,
 } from '@/modules/catalog/types';
 import { saveProduct } from '@/modules/admin/actions/admin-actions';
+import { sizesFor, sizeValue } from '@/modules/catalog/sizes';
 import { slugifyProductName, type ActionState } from '@/modules/admin/validation';
 import { uploadPhoto, changePhoto } from '@/modules/media/actions/media-actions';
 
@@ -57,6 +59,21 @@ export function ProductForm({ product: p }: { product?: Product }) {
   const [slug, setSlug] = useState(p?.slug ?? '');
   const [customSlug, setCustomSlug] = useState(Boolean(p));
   const [category, setCategory] = useState(p?.category ?? categories[0]);
+  const allowedSizes = sizesFor(category);
+
+  function changeCategory(next: string) {
+    setCategory(next);
+    const options = sizesFor(next);
+    // Conservamos las cantidades. Una talla incompatible requiere una nueva selección.
+    setVariants((previous) => {
+      const fallback = options.length === 1 && previous.length === 1 ? options[0] : '';
+      return previous.map(({ size, stock }) => ({
+        size: options.includes(sizeValue(next, size)) ? size : fallback,
+        stock,
+      }));
+    });
+  }
+
   const [selectedPhotos, setSelectedPhotos] = useState<string[]>([]);
   const errorSummary = useRef<HTMLDivElement>(null);
 
@@ -190,7 +207,7 @@ export function ProductForm({ product: p }: { product?: Product }) {
                 id="category"
                 name="category"
                 value={category}
-                onChange={(event) => setCategory(event.target.value)}
+                onChange={(event) => changeCategory(event.target.value)}
               >
                 {categories.map((value) => (
                   <option key={value}>{value}</option>
@@ -314,8 +331,8 @@ export function ProductForm({ product: p }: { product?: Product }) {
                 <FieldError state={state} name="slug" />
               </label>
               {customSlug && (
-                <button
-                  className="text-button"
+                <Button
+                  variant="text"
                   type="button"
                   onClick={() => {
                     setCustomSlug(false);
@@ -323,7 +340,7 @@ export function ProductForm({ product: p }: { product?: Product }) {
                   }}
                 >
                   Volver a crearla desde el nombre
-                </button>
+                </Button>
               )}
             </details>
           </div>
@@ -341,11 +358,9 @@ export function ProductForm({ product: p }: { product?: Product }) {
               <div className="variant-row" key={index}>
                 <label>
                   <FieldName>Talla</FieldName>
-                  <input
+                  <select
                     required
-                    maxLength={20}
                     value={variant.size}
-                    placeholder={category === 'Calzado' ? 'Ej. EU 39' : 'Ej. M o 42'}
                     onChange={(event) =>
                       setVariants((previous) =>
                         previous.map((item, position) =>
@@ -353,7 +368,30 @@ export function ProductForm({ product: p }: { product?: Product }) {
                         ),
                       )
                     }
-                  />
+                  >
+                    <option value="">Elige talla</option>
+                    {variant.size && !allowedSizes.includes(sizeValue(category, variant.size)) && (
+                      <option disabled value={variant.size}>
+                        {variant.size} · Revisar
+                      </option>
+                    )}
+                    {allowedSizes.map((size) => {
+                      const current = sizeValue(category, variant.size) === size;
+                      const taken = variants.some(
+                        (item) => sizeValue(category, item.size) === size,
+                      );
+                      return (
+                        <option
+                          key={size}
+                          value={current ? variant.size : size}
+                          disabled={!current && taken}
+                        >
+                          {category === 'Calzado' ? 'EU ' : ''}
+                          {size.replace('.', ',')}
+                        </option>
+                      );
+                    })}
+                  </select>
                 </label>
                 <label>
                   <FieldName>Unidades</FieldName>
@@ -375,27 +413,27 @@ export function ProductForm({ product: p }: { product?: Product }) {
                     }
                   />
                 </label>
-                <button
+                <Button
                   type="button"
-                  className="text-button"
+                  variant="text"
                   disabled={variants.length === 1}
                   onClick={() =>
                     setVariants((previous) => previous.filter((_, position) => position !== index))
                   }
                 >
                   Quitar
-                </button>
+                </Button>
               </div>
             ))}
             <FieldError state={state} name="variants" />
-            <button
+            <Button
               type="button"
-              className="secondary-button"
-              disabled={variants.length >= 20}
+              variant="secondary"
+              disabled={variants.length >= Math.min(20, allowedSizes.length)}
               onClick={() => setVariants((previous) => [...previous, { size: '', stock: 0 }])}
             >
               Añadir otra talla
-            </button>
+            </Button>
           </fieldset>
         </section>
 
@@ -499,9 +537,9 @@ export function ProductForm({ product: p }: { product?: Product }) {
           <p>
             {p ? 'Los cambios actualizarán el catálogo.' : 'Podrás editar cualquier dato después.'}
           </p>
-          <button className="button" disabled={pending || selectedPhotos.length > 5}>
+          <Button disabled={pending || selectedPhotos.length > 5}>
             {pending ? 'Guardando…' : p ? 'Guardar cambios' : 'Guardar prenda'}
-          </button>
+          </Button>
         </div>
         {state.success && (
           <p className="notice" role="status">
@@ -568,9 +606,7 @@ function PhotoManager({ product: p }: { product: Product }) {
             Subir una foto
             <input type="file" name="photo" required accept="image/jpeg,image/png,image/webp" />
           </label>
-          <button className="button" disabled={pending}>
-            {pending ? 'Subiendo…' : 'Subir foto + '}
-          </button>
+          <Button disabled={pending}>{pending ? 'Subiendo…' : 'Subir foto + '}</Button>
         </form>
       )}
       {state.error && (

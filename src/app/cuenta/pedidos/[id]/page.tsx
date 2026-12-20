@@ -1,24 +1,27 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
+import { OrderPaymentForm } from '@/components/orders/admin-order-form';
 import { requireCustomer } from '@/modules/customer/session';
-import { expireReservations } from '@/modules/orders/service/checkout-service';
-import { simulationEnabled } from '@/modules/orders/payment';
+import { expireReservations, getOrder } from '@/modules/orders/service/order-service';
 import { OrderSummary } from '@/components/orders/order-summary';
-import { TestPayment } from '@/components/orders/test-payment';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mi pedido', robots: { index: false, follow: false } };
-export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderDetail({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ desde?: string }>;
+}) {
   const customer = await requireCustomer();
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   await expireReservations();
-  const order = await prisma.order.findFirst({
-    where: { id, customerId: customer.id },
-    include: { items: true },
-  });
+  const order = await getOrder(id, customer.id);
   if (!order) notFound();
+  // La URL solo distingue el regreso de Stripe. El pago se comprueba en el servidor.
+  const returningFromPayment = (await searchParams).desde === 'pago';
   return (
     <div className="page-wrap order-page">
       <Link className="back-link" href="/cuenta">
@@ -27,7 +30,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
       <h1>Tu pedido</h1>
       <p className="order-id">{order.id}</p>
       <OrderSummary order={order} />
-      {simulationEnabled() && order.status === 'PENDING' && <TestPayment id={id} />}
+      {order.status === 'PENDING' && (
+        <OrderPaymentForm id={id} customer checkingPayment={returningFromPayment} />
+      )}
     </div>
   );
 }

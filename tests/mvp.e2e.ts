@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { Pool } from 'pg';
 import { randomUUID } from 'node:crypto';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 const pool = new Pool({
   connectionString: 'postgresql://nova_qa:local_qa_only@127.0.0.1:55439/nova_qa',
 });
@@ -46,10 +46,14 @@ test.afterAll(async () => {
   await pool.query('DELETE FROM shipping_rates WHERE id=$1', [rateId]);
   await pool.end();
 });
-test('comprador: registro, compra simulada, privacidad, preparación y seguimiento', async ({
+test('comprador: registro, checkout de Stripe en sandbox, privacidad y cancelación', async ({
   page,
   browser,
 }) => {
+  test.skip(
+    process.env.NOVA_STRIPE_E2E !== 'test',
+    'Requiere servidor QA configurado con Stripe en modo test',
+  );
   test.setTimeout(240000);
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -93,30 +97,25 @@ test('comprador: registro, compra simulada, privacidad, preparación y seguimien
   await page.goto(`/producto/mvp-${id}`);
   await page.getByRole('button', { name: /Añadir a mi selección/ }).click();
   await page.getByRole('link', { name: /Ver mi selección/ }).click();
+  await page.getByRole('link', { name: 'Continuar con la compra' }).click();
   await page.getByLabel('Nombre completo').fill('Compradora de pruebas');
   await page.getByLabel('Dirección', { exact: true }).fill('Calle de prueba 1');
-  await page.getByLabel('Localidad').fill('Berlín');
-  await page.getByLabel('Código postal').fill('10115');
-  await page.getByLabel('País', { exact: true }).selectOption('DE');
-  await page.getByRole('button', { name: 'Calcular envío y total' }).click();
-  await expect(page.locator('.order-totals')).toContainText('59,00');
-  await page.getByRole('button', { name: 'Continuar al pago de prueba' }).click();
-  await expect(page).toHaveURL(/\/cuenta\/pedidos\//);
-  orderId = page.url().split('/').at(-1)!;
+  await page.getByLabel('Localidad').fill('Madrid');
+  await page.getByLabel('Código postal').fill('28001');
+  await page.getByRole('button', { name: 'Guardar dirección' }).click();
+  await expect(page.locator('.order-totals')).toContainText('53,99');
+  const checkoutResponse = page.waitForResponse(
+    (r) => r.url().endsWith('/api/checkout') && r.request().method() === 'POST',
+  );
+  await page.getByRole('button', { name: 'Continuar al pago' }).click();
+  const response = await checkoutResponse;
+  expect(response.ok()).toBe(true);
+  const { url } = await response.json();
+  expect(url).toMatch(/^https:\/\/checkout\.stripe\.com\/.*cs_test_/);
+  await page.goto('/cuenta');
+  await page.locator('.order-list a').first().click();
+  orderId = new URL(page.url()).pathname.split('/').at(-1)!;
   await expect(page.getByText('Pendiente de pago', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Simular rechazo' }).click();
-  await expect(page.getByText(/Pago: Rechazado/)).toBeVisible();
-  await page.getByRole('button', { name: 'Simular pago aprobado' }).click();
-  await expect(page.getByText('Pagado', { exact: true })).toBeVisible();
-  await expect
-    .poll(async () =>
-      Number(
-        (await pool.query('SELECT stock FROM variants WHERE product_id=$1', [id])).rows[0].stock,
-      ),
-    )
-    .toBe(2);
-  await page.evaluate(() => scrollTo(0, 0));
-  await page.screenshot({ path: '.qa/buyer-order-desktop.png', fullPage: true });
   const other = await browser.newContext({
     baseURL: process.env.QA_URL ?? 'http://localhost:3001',
   });
@@ -150,35 +149,11 @@ test('comprador: registro, compra simulada, privacidad, preparación y seguimien
   await ownerPage.getByRole('button', { name: /Entrar al panel/ }).click();
   await ownerPage.getByRole('link', { name: 'Pedidos', exact: true }).click();
   await ownerPage.getByRole('link', { name: new RegExp(orderId.slice(0, 8)) }).click();
-  await ownerPage.getByRole('button', { name: 'Empezar preparación' }).click();
-  await expect(ownerPage.getByText('En preparación', { exact: true })).toBeVisible();
-  await ownerPage.getByLabel('Transportista', { exact: true }).fill('Transportista de pruebas');
-  await ownerPage.getByLabel('Número de seguimiento').fill('QA-123');
-  await ownerPage.getByLabel('Enlace de seguimiento').fill('https://example.com/tracking/QA-123');
-  await ownerPage.getByLabel('Enviar también el seguimiento por correo').check();
-  await ownerPage.getByRole('button', { name: 'Registrar envío' }).click();
-  await expect(ownerPage.getByText('Enviado', { exact: true }).first()).toBeVisible();
-  await ownerPage.evaluate(() => scrollTo(0, 0));
-  await ownerPage.screenshot({ path: '.qa/admin-order-desktop.png', fullPage: true });
-  const snapshot = (html: string) =>
-    html
-      .replace('<head>', '<head><base href="http://localhost:3001/">')
-      .replace(/<script[\s\S]*?<\/script>/gi, '');
-  await writeFile('.qa/admin-order.html', snapshot(await ownerPage.content()));
-  await ownerPage.setViewportSize({ width: 390, height: 844 });
-  await ownerPage.screenshot({ path: '.qa/admin-order-mobile.png', fullPage: true });
-  expect(await ownerPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-    true,
-  );
+  await ownerPage.getByRole('button', { name: 'Cancelar pedido pendiente' }).click();
+  await expect(ownerPage.getByText(/Pago: Cancelado/)).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Seguir el envío ↗' })).toHaveAttribute(
-    'href',
-    'https://example.com/tracking/QA-123',
-  );
-  await writeFile('.qa/buyer-order.html', snapshot(await page.content()));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: '.qa/buyer-order-mobile.png', fullPage: true });
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await expect(page.getByText(/Pago: Cancelado/)).toBeVisible();
+  await expect(page.getByText(/Aparecerá aquí cuando/)).toBeVisible();
   await owner.close();
   expect(errors).toEqual([]);
 });

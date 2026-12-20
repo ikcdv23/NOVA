@@ -1,11 +1,12 @@
+import { ButtonLink } from '@/components/ui/button';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { getCustomerAuth, customerAuthConfigured } from '@/modules/customer/auth';
-import { orderStatusLabels } from '@/modules/orders/status';
-import { expireReservations } from '@/modules/orders/service/checkout-service';
-import { prisma } from '@/lib/prisma';
-import { CustomerLogout } from '@/components/auth/customer-logout';
+import { money } from '@/config/store';
+import { customerOrderLabel } from '@/modules/orders/status';
+import { expireReservations, customerOrders } from '@/modules/orders/service/order-service';
+
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Mis pedidos', robots: { index: false, follow: false } };
 export default async function Account() {
@@ -18,28 +19,37 @@ export default async function Account() {
   const session = await getCustomerAuth().api.getSession({ headers: await headers() });
   if (!session) redirect('/cuenta/acceso');
   await expireReservations();
-  const orders = await prisma.order.findMany({
-    where: { customerId: session.user.id },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true, createdAt: true, status: true, totalCents: true, currency: true },
-  });
+  const orders = await customerOrders(session.user.id);
   return (
     <div className="page-wrap account-page">
-      <h1>Mis pedidos</h1>
-      <p>{session.user.email}</p>
-      <CustomerLogout />
+      <div className="account-heading">
+        <div>
+          <h1>Mis pedidos</h1>
+          <p>{session.user.email}</p>
+        </div>
+      </div>
       {orders.length === 0 ? (
-        <p>
-          Todavía no tienes pedidos. <Link href="/catalogo">Ver prendas</Link>
-        </p>
+        <div className="empty-state">
+          <h2>Todavía no tienes pedidos.</h2>
+          <ButtonLink href="/catalogo">Explorar la colección</ButtonLink>
+        </div>
       ) : (
         <ul className="order-list">
           {orders.map((order) => (
             <li key={order.id}>
               <Link href={`/cuenta/pedidos/${order.id}`}>
-                Pedido {order.id.slice(0, 8)} · {order.createdAt.toLocaleDateString('es-ES')} ·{' '}
-                {orderStatusLabels[order.status]} · {(order.totalCents / 100).toFixed(2)}{' '}
-                {order.currency}
+                <span>
+                  <strong>Pedido {order.id.slice(0, 8)}</strong>
+                  <small>
+                    {order.createdAt.toLocaleDateString('es-ES', {
+                      dateStyle: 'long',
+                      timeZone: 'Europe/Madrid',
+                    })}
+                  </small>
+                </span>
+                <span className="order-badge">{customerOrderLabel(order)}</span>
+                <strong>{money(order.totalCents)}</strong>
+                <span className="text-link">Ver pedido →</span>
               </Link>
             </li>
           ))}

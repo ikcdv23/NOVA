@@ -1,35 +1,36 @@
 'use client';
+import { ButtonLink, Button } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
 import Link from 'next/link';
 import { useCart } from '@/modules/cart/provider';
+import { shippingForSpain } from '@/modules/cart/logic';
 import { money } from '@/config/store';
 import type { Product } from '@/modules/catalog/types';
-import { ShippingPreview, type CheckoutOptions } from './shipping-preview';
-export function CartPage({
-  products,
-  checkoutOptions,
-}: {
-  products: Product[];
-  checkoutOptions: CheckoutOptions;
-}) {
+export function CartPage({ products }: { products: Product[] }) {
+  // provider.tsx aporta la selección compartida y las funciones para modificarla.
   const { items, ready, update, remove } = useCart();
-  const rows = items.map((i) => ({ item: i, p: products.find((p) => p.id === i.productId) }));
+  // La página del carrito aporta los productos; el provider solo guarda identificador, talla y cantidad.
+  const rows = items.map((item) => {
+    const p = products.find((product) => product.id === item.productId);
+    const stock = p?.variants.find((variant) => variant.size === item.size)?.stock ?? 0;
+    return { item, p, stock };
+  });
+  const unavailable = rows.some(({ item, stock }) => item.quantity > stock);
+  // Este total es informativo: el servidor tendrá que recalcularlo antes de cobrar.
   const total = rows.reduce((sum, { item, p }) => sum + (p?.priceCents ?? 0) * item.quantity, 0);
+  const shipping = shippingForSpain(items.reduce((sum, item) => sum + item.quantity, 0));
   if (!ready) return <p role="status">Cargando tu selección…</p>;
   if (!items.length)
     return (
       <div className="empty-state">
         <p>Todavía no hay prendas en tu selección.</p>
-        <Link className="button" href="/catalogo">
-          Encontrar mi próxima prenda ↗
-        </Link>
+        <ButtonLink href="/catalogo">Encontrar mi próxima prenda ↗</ButtonLink>
       </div>
     );
   return (
     <div className="cart-layout">
       <div className="cart-lines">
-        {rows.map(({ item, p }) => {
-          const stock = p?.variants.find((v) => v.size === item.size)?.stock ?? 0;
+        {rows.map(({ item, p, stock }) => {
           return (
             <article className="cart-line" key={`${item.productId}:${item.size}`}>
               {p?.images[0] && (
@@ -64,9 +65,9 @@ export function CartPage({
                     {stock ? 'Reduce la cantidad disponible.' : 'Esta talla ya no está disponible.'}
                   </p>
                 )}
-                <button className="text-button" onClick={() => remove(item.productId, item.size)}>
+                <Button variant="text" onClick={() => remove(item.productId, item.size)}>
                   Quitar
-                </button>
+                </Button>
               </div>
               <span className="line-total">{p ? money(p.priceCents * item.quantity) : '—'}</span>
             </article>
@@ -74,12 +75,25 @@ export function CartPage({
         })}
       </div>
       <aside className="cart-summary">
-        <h2>Tu selección, lista.</h2>
+        <h2>Resumen</h2>
+        <dl className="order-totals">
+          <dt>Artículos</dt>
+          <dd>{unavailable ? '—' : money(total)}</dd>
+          <dt>Envío a España</dt>
+          <dd>{unavailable ? '—' : shipping ? money(shipping) : 'Gratis'}</dd>
+        </dl>
         <div className="summary-total">
-          <span>Total de prendas</span>
-          <strong>{money(total)}</strong>
+          <span>Total estimado</span>
+          <strong>{unavailable ? '—' : money(total + shipping)}</strong>
         </div>
-        <ShippingPreview {...checkoutOptions} />
+        {/* La página /compra comprueba la cuenta y prepara el resumen. */}
+        {unavailable ? (
+          <p role="status">Revisa las unidades disponibles antes de continuar.</p>
+        ) : (
+          <ButtonLink full href="/compra">
+            Continuar con la compra
+          </ButtonLink>
+        )}
         <Link className="text-link" href="/cuenta">
           Mis pedidos →
         </Link>

@@ -42,12 +42,24 @@ function toProduct(row: CatalogRow): Product {
   };
 }
 
+// Los bloqueos y la lectura de disponibilidad deben compartir una transacción.
+export async function lockProducts(ids: string[], tx: Prisma.TransactionClient) {
+  for (const id of [...new Set(ids)].sort()) {
+    await tx.$queryRaw`SELECT id FROM products WHERE id = ${id}::uuid FOR UPDATE`;
+  }
+}
+
 export async function findPublishedProducts(
   db: Prisma.TransactionClient = prisma,
+  productIds?: string[],
 ): Promise<Product[]> {
-  const allowUsed = await secondHandEnabled();
+  const allowUsed = await secondHandEnabled(db);
   const rows = await db.product.findMany({
-    where: { published: true, saleCondition: { in: allowUsed ? ['NEW', 'USED'] : ['NEW'] } },
+    where: {
+      ...(productIds ? { id: { in: productIds } } : {}),
+      published: true,
+      saleCondition: { in: allowUsed ? ['NEW', 'USED'] : ['NEW'] },
+    },
     orderBy: { createdAt: 'desc' },
     select,
   });

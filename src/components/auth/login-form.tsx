@@ -1,4 +1,5 @@
 'use client';
+import { Button } from '@/components/ui/button';
 import { useActionState } from 'react';
 import { login } from '@/modules/auth/actions/auth-actions';
 export function LoginForm() {
@@ -19,9 +20,7 @@ export function LoginForm() {
           maxLength={128}
         />
       </label>
-      <button className="button" disabled={pending}>
-        {pending ? 'Entrando…' : 'Entrar al panel ↗'}
-      </button>
+      <Button disabled={pending}>{pending ? 'Entrando…' : 'Entrar al panel ↗'}</Button>
       {state.error && (
         <p className="error-text" role="alert">
           {state.error}
