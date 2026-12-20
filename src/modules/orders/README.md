@@ -8,6 +8,17 @@ El resumen envía el identificador de la dirección, las prendas con su talla y 
 4. La sesión dura una hora. Un rechazo de tarjeta permite reintentar en la misma sesión. Salir de Checkout conduce a Mis pedidos. Ahí se puede reanudar o cancelar el pago. La cancelación cierra primero la sesión abierta. El aviso de expiración libera las unidades. Si hay una discrepancia de importe se conserva la reserva para revisión.
 5. Cada comprador puede consultar sus pedidos. El panel permite consultar pedidos y cancelar los pendientes. La baja es lógica para conservar el historial. El seguimiento del paquete queda pendiente. El navegador consulta el pedido autenticado y retira del carrito las unidades pagadas.
 
+## Dónde seguir el código
+
+| Si necesitas entender                               | Abre                                                                                                                                                                                                                                                                 |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Qué manda la pantalla de compra y quién puede pagar | [El resumen de compra](../../components/cart/purchase-summary.tsx) y [POST /api/checkout](../../app/api/checkout/route.ts).                                                                                                                                          |
+| Cómo se calcula el precio y se reserva el stock     | [order-service.ts](service/order-service.ts) crea el pedido pendiente y guarda las unidades por talla.                                                                                                                                                               |
+| Cómo se configura Stripe y se abre una sesión       | [stripe-client.ts](stripe-client.ts) valida el entorno. [stripe-checkout.ts](service/stripe-checkout.ts) abre, consulta o cancela sesiones y traduce sus datos.                                                                                                      |
+| Qué ocurre al volver de Stripe o recibir un aviso   | [La página de retorno](../../app/compra/confirmacion/page.tsx) consulta Stripe para el pedido del comprador. [El webhook](../../app/api/checkout/webhook/route.ts) verifica la firma del aviso. Ambos llegan a `applyCheckoutSession` desde el servicio de checkout. |
+| Dónde cambia el pedido y se descuenta el stock      | [order-payment-service.ts](service/order-payment-service.ts) decide la transición. [order-repository.ts](repository/order-repository.ts) ejecuta las escrituras dentro de la transacción.                                                                            |
+| Qué hace el botón del pedido                        | [order-payment-form.tsx](../../components/orders/order-payment-form.tsx) envía la operación. [order-payment-actions.ts](actions/order-payment-actions.ts) verifica permisos y llama al servicio.                                                                     |
+
 ## Configuración
 
 Para probar un pago aprobado en el Checkout de prueba, usa la tarjeta `4242 4242 4242 4242`, una fecha futura y un CVC de tres cifras. Introduce datos ficticios del comprador.

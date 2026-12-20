@@ -31,6 +31,7 @@ export async function manageCustomerOrder(
   _state: FormState,
   form: FormData,
 ): Promise<FormState> {
+  // order-payment-form.tsx envía la operación. El servicio limita la acción al pedido del comprador.
   const customer = await requireCustomer();
   if (!z.uuid().safeParse(id).success) return { error: 'Pedido no válido.' };
   let url;

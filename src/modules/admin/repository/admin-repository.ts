@@ -82,3 +82,11 @@ export async function deleteProduct(tx: Transaction, id: string) {
   if (keys.length) await tx.mediaCleanup.createMany({ data: keys, skipDuplicates: true });
   await tx.product.deleteMany({ where: { id } });
 }
+
+// El incremento es atómico para conservar las reposiciones simultáneas.
+export function addStock(tx: Transaction, productId: string, size: string, quantity: number) {
+  return tx.variant.updateMany({
+    where: { productId, size, stock: { lte: 10000 - quantity } },
+    data: { stock: { increment: quantity } },
+  });
+}

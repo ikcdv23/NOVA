@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { requireAdmin } from '@/modules/auth/session';
 import { getOrder } from '@/modules/orders/service/order-service';
 import { OrderSummary } from '@/components/orders/order-summary';
-import { OrderPaymentForm } from '@/components/orders/admin-order-form';
+import { OrderPaymentForm } from '@/components/orders/order-payment-form';
 
 export default async function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
   await requireAdmin();

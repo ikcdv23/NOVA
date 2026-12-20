@@ -1,4 +1,4 @@
-const lowStockLimit = 3;
+export const lowStockLimit = 10;
 
 export function lowStockMessage(stock: number) {
   if (stock <= 0 || stock > lowStockLimit) return null;

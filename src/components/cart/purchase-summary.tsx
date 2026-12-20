@@ -82,13 +82,13 @@ export function PurchaseSummary({
     }
   }
 
-  // Envía la selección a app/api/checkout/route.ts para iniciar el pago.
+  // El botón llama a app/api/checkout/route.ts con la selección del comprador.
   async function handlePay() {
     if (paying) return;
     setPaying(true);
     setPaymentError('');
     try {
-      // La clave sobrevive a una recarga si Stripe tarda en responder.
+      // Reutilizar el intento tras una recarga evita crear otro pedido para la misma selección.
       const attemptId = checkoutAttempt(customerId, selected, items);
       const res = await fetch('/api/checkout', {
         method: 'POST',
@@ -103,7 +103,7 @@ export function PurchaseSummary({
         return;
       }
 
-      // Stripe devuelve la página de pago alojada en su plataforma.
+      // Seguimos la URL elegida por la API. El pago se confirma después en el servidor.
       window.location.assign(data.url);
     } catch {
       setPaymentError('No se ha podido conectar. Reintenta o consulta Mis pedidos.');

@@ -2,39 +2,26 @@ import 'server-only';
 import Stripe from 'stripe';
 import { z } from 'zod';
 import type { CartItem } from '@/modules/cart/logic';
-import { lockProducts } from '@/modules/catalog/repository/catalog-repository';
 import * as orders from '../repository/order-repository';
 import { OrderInputError, startOrder } from './order-service';
+import { applyPaymentUpdate, closeOrderWithoutSession } from './order-payment-service';
+import { paymentConfig } from '../stripe-client';
 
-export class PaymentUnavailable extends Error {}
+/*
+* Conceptos para aprender
+*/
+// Session: Es un objeto que representa el flujo de pago alojado en Stripe. Contiene información sobre los artículos, el importe, el estado del pago y URLs de éxito/cancelación.
+// dicho en cristiano: esion es la pasarela de stripe en curso, cuando se pague o cancele se termina.
 
-export function paymentConfig() {
-  const key = process.env.STRIPE_SECRET_KEY;
-  const baseUrl = process.env.BETTER_AUTH_URL ?? '';
-  const origin = URL.canParse(baseUrl) ? new URL(baseUrl) : null;
-  const mode =
-    process.env.STRIPE_MODE ?? (process.env.NODE_ENV === 'production' ? undefined : 'test');
-  const live = mode === 'live';
-  if (!origin || !['https:', 'http:'].includes(origin.protocol) || !key) {
-    throw new PaymentUnavailable('El pago no está configurado. Inténtalo más tarde.');
-  }
-  const validKey = live
-    ? /^(sk|rk)_live_/.test(key)
-    : mode === 'test' && /^(sk|rk)_test_/.test(key);
-  const production = process.env.NODE_ENV === 'production' && process.env.VERCEL_ENV !== 'preview';
-  if (!validKey || live !== production || (live && origin.protocol !== 'https:')) {
-    throw new PaymentUnavailable('La configuración de pago no corresponde a este entorno.');
-  }
-  // Para aceptar dinero real, la tienda debe poder verificar la confirmación de Stripe.
-  if (live && !process.env.STRIPE_WEBHOOK_SECRET?.startsWith('whsec_')) {
-    throw new PaymentUnavailable('Falta configurar la confirmación de pagos en producción.');
-  }
-  return {
-    stripe: new Stripe(key, { timeout: 10000, maxNetworkRetries: 1 }),
-    origin: origin.origin,
-    live,
-  };
-}
+// Stripe Checkout es un flujo de pago alojado en Stripe. El navegador del comprador abre una página de Stripe con los artículos y el importe a pagar. Stripe devuelve al comprador a la tienda cuando finaliza el pago o lo cancela.
+
+// Stripe Webhooks: Es un mecanismo que permite a Stripe notificar a la 
+// tienda sobre eventos relacionados con los pagos. Cuando ocurre un 
+// evento, Stripe envía una solicitud HTTP a una URL de webhook 
+// configurada en la tienda. La tienda recibe esta solicitud y puede 
+// procesar la información del evento para actualizar el estado del 
+// pedido o realizar otras acciones necesarias.
+
 
 type Order = Awaited<ReturnType<typeof startOrder>>;
 const detailPath = (orderId: string) => '/cuenta/pedidos/' + orderId;
@@ -64,6 +51,7 @@ function sessionParams(order: Order, origin: string): Stripe.Checkout.SessionCre
     allowed_payment_method_types: ['card'],
     line_items: lines,
     customer_email: order.email, // Correo de la cuenta verificada, guardado al crear el pedido.
+    // Referencia que Stripe devuelve en el evento para localizar el mismo pedido.
     client_reference_id: order.id,
     metadata: { application: 'nova', orderId: order.id },
     expires_at: Math.floor(order.expiresAt!.getTime() / 1000),
@@ -79,23 +67,32 @@ export async function beginCheckout(
   items: CartItem[],
   attemptId: string,
 ) {
-  const { stripe, origin } = paymentConfig();
-  // order-service.ts deja reservadas las tallas antes de enviar el importe a Stripe.
+  const { stripe, origin } = paymentConfig(); // stripe: Stripe significa el cliente de Stripe, origin: string significa la URL base de la tienda, como https://dbamba.app
+  // order-service.ts calcula el importe y guarda el pedido con sus reservas por talla.
+  
   const order = await startOrder(customerId, addressId, items, attemptId);
-  if (order.status !== 'PENDING') return { url: detailPath(order.id) };
-  return openSession(order, stripe, origin);
+  // startOrder es el servicio que crea el pedido, reserva las unidades y 
+  // devuelve el pedido con su estado inicial. Si algo falla, lanza un error.
+  
+ if (order.status !== 'PENDING') return { url: detailPath(order.id) };
+  return openSession(order, stripe, origin); // vuelve la URL de Stripe o la URL del pedido si ya no se puede pagar.
 }
 
 export async function openSession(order: Order, stripe: Stripe, origin: string) {
-  // La misma clave y los mismos parámetros recuperan una creación cuya respuesta se perdió.
-  let session;
-  if (order.stripeSessionId) {
+  
+  let session; // se consulta la sesion de stripe. 
+  // Si no existe permite reintentar la creacion de la sesion de stripe
+  
+  if (order.stripeSessionId) { // comprueba sesion
     session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
   } else {
     if (!order.expiresAt || order.expiresAt <= new Date()) {
       await orders.expireReservations();
       return { url: detailPath(order.id) };
+      // Si el pedido ya expiró, no se puede abrir una sesión de pago. 
+      // El detalle mostrará que el pedido está cerrado.
     }
+
     try {
       session = await stripe.checkout.sessions.create(sessionParams(order, origin), {
         idempotencyKey: order.id,
@@ -103,77 +100,52 @@ export async function openSession(order: Order, stripe: Stripe, origin: string) 
     } catch (error) {
       // Una petición inválida no abrió Checkout. Un timeout deja el intento disponible para reintentar.
       if (error instanceof Stripe.errors.StripeInvalidRequestError)
-        await closeUnlinked(order.id, 'FAILED');
+        await closeOrderWithoutSession(order.id, 'FAILED');
       throw error;
     }
-    // El navegador solo recibe la URL después de persistir la vinculación.
+
+    // El navegador solo recibe la URL después de persistir la vinculación con Stripe.
     const linked = await orders.linkSession(order.id, session.id);
     if (!linked.count) return { url: detailPath(order.id) };
   }
   if (session.status === 'open' && session.url) return { url: session.url };
-  await applySession(session);
+  await applyCheckoutSession(session);
+  // 
   return { url: detailPath(order.id) };
 }
 
-async function closeUnlinked(id: string, reason: 'FAILED' | 'CANCELED') {
-  return orders.withOrderTransaction(async (tx) => {
-    const order = await orders.lockedOrder(id, tx);
-    if (!order || order.stripeSessionId || order.status !== 'PENDING') return false;
-    await orders.settleReservations(id, 'RELEASED', tx);
-    await orders.updatePayment(id, 'CANCELED', reason, tx);
-    return true;
-  });
-}
-
-// El webhook firmado y la consulta de recuperación comparten la misma transición.
-export async function applySession(
+// Traducimos la sesión para que order-payment-service.ts pueda decidir qué cambios guardar.
+export async function applyCheckoutSession(
   session: Stripe.Checkout.Session,
   reason?: 'FAILED' | 'CANCELED',
 ) {
   if (session.metadata?.application !== 'nova') return;
-  const id = session.client_reference_id;
-  if (!id || !z.uuid().safeParse(id).success || id !== session.metadata.orderId)
+  const orderId = session.client_reference_id;
+  if (!orderId || !z.uuid().safeParse(orderId).success || orderId !== session.metadata.orderId)
     throw new Error('Referencia de pedido inválida.');
-  await orders.withOrderTransaction(async (tx) => {
-    const order = await orders.lockedOrder(id, tx);
-    if (!order) throw new Error('Pedido no encontrado.');
-    // Una sesión huérfana que nunca se entregó puede expirar después de cancelar el pedido.
-    if (!order.stripeSessionId && session.status === 'expired') return;
-    if (order.stripeSessionId !== session.id) throw new Error('Sesión de pago sin vincular.');
-    // lockedOrder bloquea la fila. Si otro aviso ya cerró el pedido, aquí termina el reintento.
-    if (order.status !== 'PENDING') return;
-    if (
-      session.mode !== 'payment' ||
-      session.currency?.toUpperCase() !== order.currency ||
-      session.amount_total !== order.totalCents
-    ) {
-      await orders.updatePayment(id, 'PAYMENT_REVIEW', 'REVIEW', tx);
-      return;
-    }
-    if (session.payment_status === 'paid' && session.status === 'complete') {
-      const active = order.reservations.filter((row) => row.status === 'ACTIVE');
-      if (!active.length || active.length !== order.reservations.length)
-        throw new Error('Reserva incompleta.');
-      await lockProducts(
-        active.map((row) => row.productId),
-        tx,
-      );
-      for (const row of active) {
-        const updated = await orders.deductStock(row.productId, row.size, row.quantity, tx);
-        if (!updated.count) throw new Error('Inventario insuficiente para confirmar la reserva.');
-      }
-      await orders.settleReservations(id, 'COMMITTED', tx);
-      await orders.updatePayment(id, 'PAID', 'PAID', tx);
-    } else if (
-      session.payment_status === 'unpaid' &&
-      (session.status === 'expired' || reason === 'FAILED')
-    ) {
-      await orders.settleReservations(id, 'RELEASED', tx);
-      await orders.updatePayment(id, reason ? 'CANCELED' : 'EXPIRED', reason ?? 'EXPIRED', tx);
-    }
-  });
+
+  // Checkout puede completarse mientras el pago aún se está procesando.
+  const paymentCompleted = session.status === 'complete' && session.payment_status === 'paid';
+  
+  // Actualizamos el pedido con la información de Stripe. 
+  // El estado final del pago lo decide order-payment-service.ts.
+  await applyPaymentUpdate(
+    {
+      orderId,
+      sessionId: session.id,
+      sessionExpired: session.status === 'expired',
+      paymentCompleted,
+      paymentUnpaid: session.payment_status === 'unpaid',
+      isPayment: session.mode === 'payment',
+      currency: session.currency,
+      totalCents: session.amount_total,
+    },
+    reason,
+  );
 }
 
+// Cancela el pedido pendiente y cierra la sesión de Stripe si existe.
+//  Si no hay sesión, solo cierra el pedido.
 export async function cancelOrder(id: string, customerId?: string) {
   // Con una sesión abierta, primero pedimos a Stripe que la cierre para poder liberar las tallas.
   const order = customerId
@@ -181,15 +153,17 @@ export async function cancelOrder(id: string, customerId?: string) {
     : await orders.findOrder(id);
   if (!order) throw new OrderInputError('Pedido no encontrado.');
   if (order.status !== 'PENDING') throw new OrderInputError('Este pedido ya está cerrado.');
-  if (!order.stripeSessionId && (await closeUnlinked(id, 'CANCELED'))) return;
+  if (!order.stripeSessionId && (await closeOrderWithoutSession(id, 'CANCELED'))) return;
   const latest = await orders.findOrder(id);
   if (!latest?.stripeSessionId) return;
   const { stripe } = paymentConfig();
   let session = await stripe.checkout.sessions.retrieve(latest.stripeSessionId);
   if (session.status === 'open') session = await stripe.checkout.sessions.expire(session.id);
-  await applySession(session, 'CANCELED');
+  await applyCheckoutSession(session, 'CANCELED');
 }
 
+// retorna la URL de la sesión de pago si el pedido está pendiente y tiene una sesión abierta, 
+// o undefined si ya no se puede pagar.
 export async function resumeOrder(customerId: string, id: string) {
   const order = await orders.customerOrder(customerId, id);
   if (!order || !order.checkoutKey || order.status !== 'PENDING')
@@ -198,6 +172,9 @@ export async function resumeOrder(customerId: string, id: string) {
   return openSession(order, stripe, origin);
 }
 
+// Comprueba el estado del pago de un pedido pendiente. 
+// Si la sesión de Stripe ya no está abierta, actualiza 
+// el estado del pedido según la información de Stripe.
 export async function checkOrderPayment(customerId: string, id: string) {
   const order = await orders.customerOrder(customerId, id);
   if (!order?.stripeSessionId)
@@ -207,5 +184,5 @@ export async function checkOrderPayment(customerId: string, id: string) {
   // Consultar desde el detalle usa la sesión vinculada y las mismas comprobaciones del webhook.
   const { stripe } = paymentConfig();
   const session = await stripe.checkout.sessions.retrieve(order.stripeSessionId);
-  await applySession(session);
+  await applyCheckoutSession(session);
 }

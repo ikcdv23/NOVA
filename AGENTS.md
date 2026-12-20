@@ -1,3 +1,7 @@
+## Ramas de trabajo
+
+Antes de editar código partiendo de `dev`, crea una rama de trabajo y cámbiate a ella. Los cambios se integran en `dev` mediante un pull request.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
