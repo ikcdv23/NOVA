@@ -29,7 +29,7 @@ export async function POST(request: Request) {
       case 'checkout.session.async_payment_succeeded':
       case 'checkout.session.expired':
         // stripe-checkout.ts adapta la sesión para que order-payment-service.ts decida el estado.
-        await   (event.data.object);
+        await applyCheckoutSession(event.data.object);
         break;
       case 'checkout.session.async_payment_failed':
         await applyCheckoutSession(event.data.object, 'FAILED');
