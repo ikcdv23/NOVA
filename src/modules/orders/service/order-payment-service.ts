@@ -35,6 +35,11 @@ export async function applyPaymentUpdate(update: PaymentUpdate, reason?: CloseRe
     // Una sesión huérfana que nunca se entregó puede expirar después de cancelar el pedido.
     if (!order.stripeSessionId && update.sessionExpired) return;
     if (order.stripeSessionId !== sessionId) throw new Error('Sesión de pago sin vincular.');
+    // Un pago que llega tras liberar las reservas necesita intervención manual.
+    if ((order.status === 'EXPIRED' || order.status === 'CANCELED') && update.paymentCompleted) {
+      await orders.updatePayment(orderId, 'PAYMENT_REVIEW', 'REVIEW', tx);
+      return;
+    }
     // Si otro aviso lo confirmó mientras esperábamos el bloqueo, el stock ya se descontó.
     if (order.status !== 'PENDING') return;
 

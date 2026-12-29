@@ -5,6 +5,7 @@ import { paymentConfig } from '@/modules/orders/stripe-client';
 export async function POST(request: Request) {
   // Stripe llama a esta ruta desde su servidor. La firma identifica el origen del aviso.
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
+
   if (!secret?.startsWith('whsec_')) return new Response('Webhook no configurado', { status: 503 });
   let config;
   try {
