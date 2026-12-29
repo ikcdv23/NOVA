@@ -29,7 +29,7 @@ export default async function Home() {
         <div className="section-heading" data-reveal>
           <div>
             <h2 id="selection-title">La selección</h2>
-            <p>Prendas para hacer tuyas.</p>
+            <p>Una selección de la tienda.</p>
           </div>
           <Link className="text-link" href="/catalogo">
             Ver todo <span aria-hidden="true">↗</span>
@@ -43,9 +43,9 @@ export default async function Home() {
           </div>
         ) : (
           <div className="selection-empty">
-            <p>Estamos preparando la próxima selección.</p>
+            <p>Pronto encontrarás aquí nuestra selección.</p>
             <Link className="text-link" href="/catalogo">
-              Explorar la colección ↗
+              Ver la colección ↗
             </Link>
           </div>
         )}
@@ -54,10 +54,10 @@ export default async function Home() {
       <BrandStory />
       <section className="section-call" aria-labelledby="contact-title">
         <div>
-          <h2 id="contact-title">Encuentra tu talla.</h2>
-          <p>¿Necesitas otra medida o una foto más? Escríbenos y lo vemos contigo.</p>
+          <h2 id="contact-title">¿Dudas con la talla?</h2>
+          <p>Si necesitas medidas o más fotos, escríbenos.</p>
         </div>
-        <ButtonLink href="/contacto">Hablemos ↗</ButtonLink>
+        <ButtonLink href="/contacto">Contactar ↗</ButtonLink>
       </section>
       <Reveal />
     </div>

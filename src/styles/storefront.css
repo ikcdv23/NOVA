@@ -111,10 +111,69 @@
 }
 
 /* Portada y campaña */
+body:has(.home-frame) {
+  overflow-x: clip;
+}
 .home-frame {
   width: min(100%, var(--limit));
   margin-inline: auto;
   padding-inline: var(--gutter);
+}
+.hero-bambas {
+  position: relative;
+  display: inline-block;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  transition: color 180ms ease;
+}
+.hero-bambas:is(:hover, :focus-visible) {
+  color: #a3251d;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-bambas:is(:hover, :focus-visible) {
+    animation: bambas-shake 380ms ease-out;
+  }
+  .hero-bambas::before,
+  .hero-bambas::after {
+    content: '';
+    position: absolute;
+    top: -4px;
+    width: 7px;
+    height: 10px;
+    pointer-events: none;
+    background: currentColor;
+    clip-path: polygon(57% 0, 100% 0, 65% 40%, 95% 40%, 20% 100%, 40% 55%, 8% 55%);
+    opacity: 0;
+  }
+  .hero-bambas::before {
+    left: 3px;
+    --spark-x: -5px;
+    --spark-tilt: -18deg;
+  }
+  .hero-bambas::after {
+    right: 0;
+    --spark-x: 6px;
+    --spark-tilt: 15deg;
+  }
+  .hero-bambas:is(:hover, :focus-visible)::before,
+  .hero-bambas:is(:hover, :focus-visible)::after {
+    animation: bambas-spark 420ms ease-out;
+  }
+  .hero-bambas:is(:hover, :focus-visible)::after {
+    animation-delay: 45ms;
+  }
+  @keyframes bambas-shake {
+    22% { transform: translate(-1px, -1px) rotate(-3deg); }
+    46% { transform: translate(1px, -1px) rotate(2deg); }
+    68% { transform: rotate(-1deg); }
+  }
+  @keyframes bambas-spark {
+    from { transform: scale(0.55) rotate(var(--spark-tilt)); }
+    24% { opacity: 0.6; }
+    to { transform: translate(var(--spark-x), -9px) scale(0.8) rotate(var(--spark-tilt)); }
+  }
 }
 .hero {
   margin-top: clamp(15px, 2.7vw, 38px);
@@ -484,6 +543,14 @@
 .scarce-section {
   padding: 0 0 80px;
 }
+.scarce-section::after {
+  content: '';
+  display: block;
+  width: min(100% - 64px, 1440px);
+  height: 3px;
+  margin: 56px auto 0;
+  background: #c43127;
+}
 .scarce-section > .section-heading,
 .scarce-section > .catalog-grid {
   margin-inline: auto;
@@ -493,6 +560,10 @@
   margin-top: 50px;
 }
 .scarce-marquee {
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  transform: translateX(-50%);
   overflow: hidden;
   background: #c43127;
   color: #fff;
@@ -516,7 +587,8 @@
 }
 @media (max-width: 767px) {
   .scarce-section > .section-heading,
-  .scarce-section > .catalog-grid {
+  .scarce-section > .catalog-grid,
+  .scarce-section::after {
     width: calc(100% - 32px);
   }
 }

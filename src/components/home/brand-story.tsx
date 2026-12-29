@@ -13,8 +13,8 @@ export function BrandStory() {
         />
       </div>
       <div className="split-copy">
-        <h2 id="editorial-title">Una buena capa.</h2>
-        <p>Una bomber sobre camiseta clara y denim recto. El look se monta prenda a prenda.</p>
+        <h2 id="editorial-title">Para echarte encima.</h2>
+        <p>Chaquetas para salir, combinar y llevar cuando refresca.</p>
         <ButtonLink variant="light" href="/catalogo?category=Chaquetas">
           Ver chaquetas
         </ButtonLink>
