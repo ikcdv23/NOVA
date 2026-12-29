@@ -2,6 +2,12 @@
 
 Antes de editar código partiendo de `dev`, crea una rama de trabajo y cámbiate a ella. Los cambios se integran en `dev` mediante un pull request.
 
+## Skills de NOVA
+
+Consulta [AI-SKILLS.md](AI-SKILLS.md) para seleccionar las instrucciones pertinentes a la tarea. Carga solo las necesarias y contrasta sus referencias con el código y las pruebas actuales. Las instrucciones del usuario prevalecen sobre los flujos sugeridos.
+
+Para el diseño frontend de NOVA, utiliza la skill del proyecto `frontend-ux` y no apliques `design-taste-frontend` salvo que el usuario la solicite expresamente.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
