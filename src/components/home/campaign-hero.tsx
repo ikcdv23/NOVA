@@ -1,5 +1,6 @@
 import { ButtonLink } from '@/components/ui/button';
 import { StoreImage } from '@/components/store-image';
+import Link from 'next/link';
 
 export function CampaignHero() {
   return (
@@ -10,8 +11,8 @@ export function CampaignHero() {
           <span>De calle.</span>
           <span>A tu aire.</span>
         </h1>
-        <p>Denim, abrigos y básicos para llevar a tu manera.</p>
-        <ButtonLink href="/catalogo">Explorar la colección</ButtonLink>
+        <p>Ropa, accesorios y, por supuesto, <Link className="hero-bambas" href="/catalogo?category=Calzado">bambas</Link>.</p>
+        <ButtonLink href="/catalogo">Ver la colección</ButtonLink>
       </div>
       <figure className="hero-photo">
         <picture>
