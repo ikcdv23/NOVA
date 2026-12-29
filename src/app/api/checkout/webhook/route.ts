@@ -5,6 +5,7 @@ import { paymentConfig } from '@/modules/orders/stripe-client';
 export async function POST(request: Request) {
   // Stripe llama a esta ruta desde su servidor. La firma identifica el origen del aviso.
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
+
   if (!secret?.startsWith('whsec_')) return new Response('Webhook no configurado', { status: 503 });
   let config;
   try {
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
       case 'checkout.session.async_payment_succeeded':
       case 'checkout.session.expired':
         // stripe-checkout.ts adapta la sesión para que order-payment-service.ts decida el estado.
-        await applyCheckoutSession(event.data.object);
+        await   (event.data.object);
         break;
       case 'checkout.session.async_payment_failed':
         await applyCheckoutSession(event.data.object, 'FAILED');

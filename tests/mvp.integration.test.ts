@@ -176,6 +176,12 @@ test(
       await notify(event(paid, 'expired', 'unpaid', 'checkout.session.expired'));
       assert.equal((await getOrder(paid.id))?.paymentStatus, 'PAID');
       assert.equal(await stock(), 0);
+      // Si una confirmación llega después de liberar la reserva, no vende stock de otro comprador.
+      const latePayment = event(order, 'complete', 'paid');
+      assert.equal((await notify(latePayment)).status, 200);
+      assert.equal((await notify(latePayment)).status, 200);
+      assert.equal((await getOrder(order.id))?.status, 'PAYMENT_REVIEW');
+      assert.equal(await stock(), 0);
       assert.equal(
         await prisma.reservation.count({ where: { orderId: paid.id, status: 'COMMITTED' } }),
         1,
